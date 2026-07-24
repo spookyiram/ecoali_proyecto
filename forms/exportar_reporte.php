@@ -21,46 +21,57 @@ $proveedor_id = (int)$provRow["id"];
 $nombre_empresa = $provRow["nombre_empresa"];
 $stmtProv->close();
 
-// Headers para forzar descarga como CSV (Excel lo abre por defecto)
-header('Content-Type: text/csv; charset=utf-8');
-header('Content-Disposition: attachment; filename=Reporte_EcoAli_' . date('Y-m-d') . '.csv');
+// Headers para forzar descarga como XLS (Excel lo abre renderizando el HTML)
+header('Content-Type: application/vnd.ms-excel; charset=utf-8');
+header('Content-Disposition: attachment; filename=Reporte_EcoAli_' . date('Y-m-d') . '.xls');
 
-// Crear un puntero al archivo de salida
-$output = fopen('php://output', 'w');
+// Imprimir BOM para UTF-8
+echo "\xEF\xBB\xBF";
 
-// Añadir BOM para que Excel reconozca UTF-8 correctamente
-fputs($output, $bom =(chr(0xEF) . chr(0xBB) . chr(0xBF)));
+// Iniciar HTML
+echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+echo '<head><meta charset="UTF-8"></head>';
+echo '<body>';
 
 // Título del reporte
-fputcsv($output, ['REPORTE DE OPERACIONES - ECOALI']);
-fputcsv($output, ['Proveedor:', $nombre_empresa]);
-fputcsv($output, ['Fecha de Generación:', date('d/m/Y H:i:s')]);
-fputcsv($output, []);
+echo '<table border="1">';
+echo '<tr><th colspan="7" style="font-size:18px; background-color:#176a21; color:white;">REPORTE DE OPERACIONES - ECOALI</th></tr>';
+echo '<tr><th colspan="2" style="text-align:left;">Proveedor:</th><td colspan="5">' . htmlspecialchars($nombre_empresa) . '</td></tr>';
+echo '<tr><th colspan="2" style="text-align:left;">Fecha de Generación:</th><td colspan="5">' . date('d/m/Y H:i:s') . '</td></tr>';
+echo '<tr><td colspan="7"></td></tr>';
 
 // 1. Resumen General
-fputcsv($output, ['RESUMEN GENERAL']);
-fputcsv($output, ['Concepto', 'Total']);
+echo '<tr><th colspan="7" style="background-color:#f2f2f2;">RESUMEN GENERAL</th></tr>';
+echo '<tr><th colspan="4">Concepto</th><th colspan="3">Total</th></tr>';
 
 $stmtH1 = $conn->prepare("SELECT COALESCE(SUM(cantidad), 0), COALESCE(SUM(no_viable), 0), COALESCE(SUM(merma), 0) FROM produccion WHERE proveedor_id = ?");
 $stmtH1->bind_param("i", $proveedor_id);
 $stmtH1->execute();
 $resH1 = $stmtH1->get_result()->fetch_row();
-fputcsv($output, ['Huevos Cosechados (Viables)', $resH1[0]]);
-fputcsv($output, ['Huevos No Viables', $resH1[1]]);
-fputcsv($output, ['Mermas (Rotos)', $resH1[2]]);
+echo '<tr><td colspan="4">Huevos Cosechados (Viables)</td><td colspan="3">' . $resH1[0] . '</td></tr>';
+echo '<tr><td colspan="4">Huevos No Viables</td><td colspan="3">' . $resH1[1] . '</td></tr>';
+echo '<tr><td colspan="4">Mermas (Rotos)</td><td colspan="3">' . $resH1[2] . '</td></tr>';
 $stmtH1->close();
 
 $stmtH2 = $conn->prepare("SELECT COALESCE(SUM(cantidad), 0) FROM inventario_huevos WHERE proveedor_id = ? AND estado IN ('activo', 'proximo_caducar', 'disponible', 'bajo_stock')");
 $stmtH2->bind_param("i", $proveedor_id);
 $stmtH2->execute();
-fputcsv($output, ['Huevos Disponibles en Almacén', $stmtH2->get_result()->fetch_row()[0]]);
+echo '<tr><td colspan="4">Huevos Disponibles en Almacén</td><td colspan="3">' . $stmtH2->get_result()->fetch_row()[0] . '</td></tr>';
 $stmtH2->close();
 
-fputcsv($output, []);
+echo '<tr><td colspan="7"></td></tr>';
 
 // 2. Detalle de Lotes Activos
-fputcsv($output, ['DETALLE DE LOTES EN ALMACÉN']);
-fputcsv($output, ['Código de Lote', 'Producto', 'Granja', 'Cantidad', 'Fecha Postura', 'Fecha Caducidad', 'Estado']);
+echo '<tr><th colspan="7" style="background-color:#f2f2f2;">DETALLE DE LOTES EN ALMACÉN</th></tr>';
+echo '<tr>
+        <th style="background-color:#e2e8f0;">Código de Lote</th>
+        <th style="background-color:#e2e8f0;">Producto</th>
+        <th style="background-color:#e2e8f0;">Granja</th>
+        <th style="background-color:#e2e8f0;">Cantidad</th>
+        <th style="background-color:#e2e8f0;">Fecha Postura</th>
+        <th style="background-color:#e2e8f0;">Fecha Caducidad</th>
+        <th style="background-color:#e2e8f0;">Estado</th>
+      </tr>';
 
 $stmtL = $conn->prepare("SELECT ih.codigo_lote, p.nombre AS producto, g.nombre AS granja, ih.cantidad, ih.fecha_postura, ih.fecha_caducidad, ih.estado 
                          FROM inventario_huevos ih 
@@ -72,23 +83,28 @@ $stmtL->bind_param("i", $proveedor_id);
 $stmtL->execute();
 $resL = $stmtL->get_result();
 while ($row = $resL->fetch_assoc()) {
-    fputcsv($output, [
-        $row['codigo_lote'],
-        $row['producto'],
-        $row['granja'] ?? 'N/A',
-        $row['cantidad'],
-        $row['fecha_postura'],
-        $row['fecha_caducidad'],
-        strtoupper($row['estado'])
-    ]);
+    echo '<tr>';
+    echo '<td>' . htmlspecialchars($row['codigo_lote']) . '</td>';
+    echo '<td>' . htmlspecialchars($row['producto']) . '</td>';
+    echo '<td>' . htmlspecialchars($row['granja'] ?? 'N/A') . '</td>';
+    echo '<td>' . $row['cantidad'] . '</td>';
+    echo '<td>' . $row['fecha_postura'] . '</td>';
+    echo '<td>' . $row['fecha_caducidad'] . '</td>';
+    echo '<td>' . strtoupper($row['estado']) . '</td>';
+    echo '</tr>';
 }
 $stmtL->close();
 
-fputcsv($output, []);
+echo '<tr><td colspan="7"></td></tr>';
 
 // 3. Entregas Recientes
-fputcsv($output, ['ÚLTIMAS ENTREGAS AL CEDIS']);
-fputcsv($output, ['ID Entrega', 'CEDIS', 'Fecha Solicitud', 'Estado']);
+echo '<tr><th colspan="7" style="background-color:#f2f2f2;">ÚLTIMAS ENTREGAS AL CEDIS</th></tr>';
+echo '<tr>
+        <th colspan="2" style="background-color:#e2e8f0;">ID Entrega</th>
+        <th colspan="2" style="background-color:#e2e8f0;">CEDIS</th>
+        <th colspan="2" style="background-color:#e2e8f0;">Fecha Solicitud</th>
+        <th style="background-color:#e2e8f0;">Estado</th>
+      </tr>';
 
 $stmtE = $conn->prepare("SELECT e.id, c.nombre AS cedis, e.fecha_solicitud, e.estado 
                          FROM entregas_cedis e 
@@ -99,15 +115,16 @@ $stmtE->bind_param("i", $proveedor_id);
 $stmtE->execute();
 $resE = $stmtE->get_result();
 while ($row = $resE->fetch_assoc()) {
-    fputcsv($output, [
-        'ENT-' . str_pad($row['id'], 3, '0', STR_PAD_LEFT),
-        $row['cedis'],
-        $row['fecha_solicitud'],
-        strtoupper($row['estado'])
-    ]);
+    echo '<tr>';
+    echo '<td colspan="2">ENT-' . str_pad($row['id'], 3, '0', STR_PAD_LEFT) . '</td>';
+    echo '<td colspan="2">' . htmlspecialchars($row['cedis']) . '</td>';
+    echo '<td colspan="2">' . $row['fecha_solicitud'] . '</td>';
+    echo '<td>' . strtoupper($row['estado']) . '</td>';
+    echo '</tr>';
 }
 $stmtE->close();
 
-fclose($output);
+echo '</table>';
+echo '</body></html>';
 exit;
 ?>
