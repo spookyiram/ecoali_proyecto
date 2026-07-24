@@ -252,6 +252,14 @@ $current_page = basename($_SERVER['PHP_SELF']);
         <h1>Mis Reportes y Estadísticas</h1>
         <p>Analiza de forma sencilla la recolección de tus huevos y el rendimiento de tus granjas.</p>
       </div>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <button onclick="window.print()" class="header-btn" style="background: var(--secondary); color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+          <span>📄</span> Imprimir PDF
+        </button>
+        <a href="forms/exportar_reporte.php" class="header-btn" style="background: #176a21; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+          <span>📊</span> Exportar Excel
+        </a>
+      </div>
     </header>
 
     <!-- Tarjetas de Resumen Rápido -->
