@@ -192,6 +192,66 @@ $current_page = basename($_SERVER['PHP_SELF']);
   <link rel="stylesheet" href="assets/css/globals.css">
   <link rel="stylesheet" href="assets/css/proveedor.css?v=<?php echo time(); ?>">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    @media print {
+      /* Ocultar elementos de la interfaz */
+      .sidebar, .mobile-nav, #dona-ali-container, .header-btn {
+        display: none !important;
+      }
+      
+      /* Ajustar contenedor principal */
+      .provider-container {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      
+      .main-content {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+      }
+      
+      /* Encabezado formal para el documento impreso */
+      body::before {
+        content: "REPORTE ESTADÍSTICO DE OPERACIONES - ECOALI\A Proveedor: <?php echo htmlspecialchars($nombre_empresa); ?>\A Fecha de emisión: <?php echo date('d/m/Y H:i'); ?>";
+        white-space: pre-wrap;
+        display: block;
+        text-align: center;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 16px;
+        font-weight: 800;
+        color: #333;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #176a21;
+      }
+      
+      /* Ajustar tarjetas y tablas para impresión */
+      .card {
+        box-shadow: none !important;
+        border: 1px solid #e2e8f0 !important;
+        break-inside: avoid;
+        margin-bottom: 15px !important;
+        padding: 15px !important;
+      }
+      
+      .metrics-grid {
+        gap: 10px !important;
+      }
+      
+      .metric-card {
+        border: 1px solid #e2e8f0 !important;
+        padding: 10px !important;
+      }
+      
+      /* Forzar impresión de colores de fondo */
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
 </head>
 <body>
 
