@@ -121,6 +121,20 @@ $stmtEntRec->close();
 
 // 4. TABLAR DE INFORMACIÓN RECIENTE
 
+// K. Métricas Financieras
+$stmtFin = $conn->prepare("SELECT COALESCE(SUM(pr.cantidad * p.precio), 0) AS ganancia_bruta, COALESCE(SUM(pr.costo_alimento), 0) AS costo_alimento
+                           FROM produccion pr
+                           INNER JOIN productos p ON pr.producto_id = p.id
+                           WHERE pr.proveedor_id = ?");
+$stmtFin->bind_param("i", $proveedor_id);
+$stmtFin->execute();
+$resFin = $stmtFin->get_result();
+$finRow = $resFin->fetch_assoc();
+$gananciaBruta = (float)($finRow['ganancia_bruta'] ?? 0);
+$costoAlimento = (float)($finRow['costo_alimento'] ?? 0);
+$gananciaNeta = $gananciaBruta - $costoAlimento;
+$stmtFin->close();
+
 // A. Últimos 5 lotes registrados
 $lotesList = [];
 $stmtL = $conn->prepare("SELECT ih.*, p.nombre AS producto_nombre, g.nombre AS granja_nombre 
@@ -258,6 +272,25 @@ $current_page = basename($_SERVER['PHP_SELF']);
         <span>✚</span> Registrar Postura (Recolección)
       </a>
     </header>
+
+    <!-- Tarjetas Financieras -->
+    <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 20px;">
+      <div class="metric-card" style="background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-left: 4px solid var(--primary);">
+        <span class="label" style="color: var(--text-medium); font-weight: 800;">Ganancia Bruta Estimada 💰</span>
+        <span class="value" style="color: var(--text-dark); font-size: 26px;">$<?php echo number_format($gananciaBruta, 2); ?></span>
+        <div style="font-size: 11px; color: var(--text-medium); margin-top: 5px; font-weight: 600;">(Solo huevos aptos para consumo)</div>
+      </div>
+      <div class="metric-card" style="background: linear-gradient(135deg, #fff5f5, #fee2e2); border-left: 4px solid #ef4444;">
+        <span class="label" style="color: #b91c1c; font-weight: 800;">Costo de Alimento Invertido 🌽</span>
+        <span class="value" style="color: #ef4444; font-size: 26px;">-$<?php echo number_format($costoAlimento, 2); ?></span>
+        <div style="font-size: 11px; color: #b91c1c; margin-top: 5px; font-weight: 600;">(Descontado de la ganancia)</div>
+      </div>
+      <div class="metric-card" style="background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-left: 4px solid #10b981;">
+        <span class="label" style="color: #047857; font-weight: 800;">Ganancia Neta Estimada 💵</span>
+        <span class="value" style="color: #10b981; font-size: 26px;">$<?php echo number_format($gananciaNeta, 2); ?></span>
+        <div style="font-size: 11px; color: #047857; margin-top: 5px; font-weight: 600;">(Ganancia Bruta - Costo Alimento)</div>
+      </div>
+    </div>
 
     <!-- Métricas del Dashboard -->
     <div class="metrics-grid">

@@ -44,6 +44,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $jumbo = max(0, (int)($_POST["jumbo"] ?? 0));
         $no_viable = max(0, (int)($_POST["no_viable"] ?? 0));
         $merma = max(0, (int)($_POST["merma"] ?? 0));
+        $costo_alimento = max(0, (float)($_POST["costo_alimento"] ?? 0));
         $observaciones = trim($_POST["observaciones"] ?? "");
 
         if ($granja_id <= 0 || empty($fecha_produccion) || $huevos_recolectados <= 0) {
@@ -105,11 +106,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             $cant = $medianos;
                             $nv = $no_viable;
                             $mr = $merma;
+                            $costo_asignado = $costo_alimento; // Asignar todo el costo al primer registro del lote
                             $fecha_caducidad = date('Y-m-d', strtotime('+3 days', strtotime($fecha_produccion)));
 
                             // Insertar en produccion
-                            $stmtInsP = $conn->prepare("INSERT INTO produccion (proveedor_id, producto_id, granja_id, cantidad, no_viable, merma, fecha_produccion, observaciones, codigo_lote) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                            $stmtInsP->bind_param("iiiiiisss", $proveedor_id, $prod_id, $granja_id, $cant, $nv, $mr, $fecha_produccion, $observaciones, $codigo_lote);
+                            $stmtInsP = $conn->prepare("INSERT INTO produccion (proveedor_id, producto_id, granja_id, cantidad, no_viable, merma, costo_alimento, fecha_produccion, observaciones, codigo_lote) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                            $stmtInsP->bind_param("iiiiiidsss", $proveedor_id, $prod_id, $granja_id, $cant, $nv, $mr, $costo_asignado, $fecha_produccion, $observaciones, $codigo_lote);
                             $stmtInsP->execute();
                             $stmtInsP->close();
 
@@ -125,11 +127,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 $cant = $jumbo;
                                 $nv = 0;
                                 $mr = 0;
+                                $costo_asignado = 0; // Ya se asignó al mediano
                                 $fecha_caducidad = date('Y-m-d', strtotime('+3 days', strtotime($fecha_produccion)));
 
                                 // Insertar en produccion
-                                $stmtInsP = $conn->prepare("INSERT INTO produccion (proveedor_id, producto_id, granja_id, cantidad, no_viable, merma, fecha_produccion, observaciones, codigo_lote) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                                $stmtInsP->bind_param("iiiiiisss", $proveedor_id, $prod_id, $granja_id, $cant, $nv, $mr, $fecha_produccion, $observaciones, $codigo_lote);
+                                $stmtInsP = $conn->prepare("INSERT INTO produccion (proveedor_id, producto_id, granja_id, cantidad, no_viable, merma, costo_alimento, fecha_produccion, observaciones, codigo_lote) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                                $stmtInsP->bind_param("iiiiiidsss", $proveedor_id, $prod_id, $granja_id, $cant, $nv, $mr, $costo_asignado, $fecha_produccion, $observaciones, $codigo_lote);
                                 $stmtInsP->execute();
                                 $stmtInsP->close();
 
@@ -714,6 +717,11 @@ $current_page = basename($_SERVER['PHP_SELF']);
         <div class="form-group" style="margin-bottom: 16px;">
           <label style="font-weight: 800; color: var(--text-dark);">1. Total de Huevos Recolectados (Dato General) *</label>
           <input type="number" name="huevos_recolectados" id="add_huevos_recolectados" min="1" placeholder="Cantidad total recolectada en el día" required oninput="calculateViablesAdd()" style="font-size: 15px; font-weight: 700; border-color: var(--secondary);">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label style="font-weight: 800; color: var(--text-dark);">2. Costo de Alimento Invertido ($) *</label>
+          <input type="number" step="0.01" name="costo_alimento" id="add_costo_alimento" min="0" placeholder="Ej: 500.00" required style="font-size: 15px; font-weight: 700; border-color: var(--primary);">
         </div>
 
         <div class="size-section-row" style="background: rgba(255, 138, 0, 0.02); border: 1.5px solid var(--glass-border); padding: 16px; border-radius: 18px; margin-bottom: 16px;">
