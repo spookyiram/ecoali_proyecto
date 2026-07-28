@@ -121,19 +121,62 @@ $stmtEntRec->close();
 
 // 4. TABLAR DE INFORMACIÓN RECIENTE
 
-// K. Métricas Financieras
-$stmtFin = $conn->prepare("SELECT COALESCE(SUM(pr.cantidad * p.precio), 0) AS ganancia_bruta, COALESCE(SUM(pr.costo_alimento), 0) AS costo_alimento
-                           FROM produccion pr
-                           INNER JOIN productos p ON pr.producto_id = p.id
-                           WHERE pr.proveedor_id = ?");
-$stmtFin->bind_param("i", $proveedor_id);
-$stmtFin->execute();
-$resFin = $stmtFin->get_result();
-$finRow = $resFin->fetch_assoc();
-$gananciaBruta = (float)($finRow['ganancia_bruta'] ?? 0);
-$costoAlimento = (float)($finRow['costo_alimento'] ?? 0);
-$gananciaNeta = $gananciaBruta - $costoAlimento;
-$stmtFin->close();
+// L. Lógica de Tendencias (Últimos 15 días vs 15 días anteriores)
+$dias_periodo = 15;
+$fecha_fin_actual = date('Y-m-d');
+$fecha_inicio_actual = date('Y-m-d', strtotime("-$dias_periodo days"));
+$fecha_fin_anterior = date('Y-m-d', strtotime("-" . ($dias_periodo + 1) . " days"));
+$fecha_inicio_anterior = date('Y-m-d', strtotime("-" . ($dias_periodo * 2) . " days"));
+
+function calcularTendencia($actual, $anterior) {
+    if ($anterior == 0) return $actual > 0 ? 100 : 0;
+    return (($actual - $anterior) / $anterior) * 100;
+}
+
+// 1. Producción (Huevos)
+$stmtT1 = $conn->prepare("SELECT 
+    COALESCE(SUM(CASE WHEN fecha_produccion BETWEEN ? AND ? THEN cantidad ELSE 0 END), 0) as actual,
+    COALESCE(SUM(CASE WHEN fecha_produccion BETWEEN ? AND ? THEN cantidad ELSE 0 END), 0) as anterior
+    FROM produccion WHERE proveedor_id = ?");
+$stmtT1->bind_param("ssssi", $fecha_inicio_actual, $fecha_fin_actual, $fecha_inicio_anterior, $fecha_fin_anterior, $proveedor_id);
+$stmtT1->execute();
+$resT1 = $stmtT1->get_result()->fetch_assoc();
+$prodActual = (int)$resT1['actual'];
+$prodAnterior = (int)$resT1['anterior'];
+$tendenciaProd = calcularTendencia($prodActual, $prodAnterior);
+$stmtT1->close();
+
+// 2. Ganancia Estimada y Alimento Consumido
+$stmtT2 = $conn->prepare("SELECT 
+    COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.cantidad * p.precio ELSE 0 END), 0) as ganancia_actual,
+    COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.cantidad * p.precio ELSE 0 END), 0) as ganancia_anterior,
+    COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.costo_alimento ELSE 0 END), 0) as alimento_actual,
+    COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.costo_alimento ELSE 0 END), 0) as alimento_anterior
+    FROM produccion pr INNER JOIN productos p ON pr.producto_id = p.id WHERE pr.proveedor_id = ?");
+$stmtT2->bind_param("ssssssssi", $fecha_inicio_actual, $fecha_fin_actual, $fecha_inicio_anterior, $fecha_fin_anterior, $fecha_inicio_actual, $fecha_fin_actual, $fecha_inicio_anterior, $fecha_fin_anterior, $proveedor_id);
+$stmtT2->execute();
+$resT2 = $stmtT2->get_result()->fetch_assoc();
+$gananciaActual = (float)$resT2['ganancia_actual'] - (float)$resT2['alimento_actual'];
+$gananciaAnterior = (float)$resT2['ganancia_anterior'] - (float)$resT2['alimento_anterior'];
+$tendenciaGanancia = calcularTendencia($gananciaActual, $gananciaAnterior);
+
+$alimentoActual = (float)$resT2['alimento_actual'];
+$alimentoAnterior = (float)$resT2['alimento_anterior'];
+$tendenciaAlimento = calcularTendencia($alimentoActual, $alimentoAnterior);
+$stmtT2->close();
+
+// 3. Recolección (Rutas/Entregas)
+$stmtT3 = $conn->prepare("SELECT 
+    COALESCE(SUM(CASE WHEN fecha_solicitud BETWEEN ? AND ? THEN 1 ELSE 0 END), 0) as actual,
+    COALESCE(SUM(CASE WHEN fecha_solicitud BETWEEN ? AND ? THEN 1 ELSE 0 END), 0) as anterior
+    FROM entregas_cedis WHERE proveedor_id = ?");
+$stmtT3->bind_param("ssssi", $fecha_inicio_actual, $fecha_fin_actual, $fecha_inicio_anterior, $fecha_fin_anterior, $proveedor_id);
+$stmtT3->execute();
+$resT3 = $stmtT3->get_result()->fetch_assoc();
+$rutasActual = (int)$resT3['actual'];
+$rutasAnterior = (int)$resT3['anterior'];
+$tendenciaRutas = calcularTendencia($rutasActual, $rutasAnterior);
+$stmtT3->close();
 
 // A. Últimos 5 lotes registrados
 $lotesList = [];
@@ -208,6 +251,67 @@ $current_page = basename($_SERVER['PHP_SELF']);
   <link rel="stylesheet" href="assets/css/globals.css">
   <link rel="stylesheet" href="assets/css/proveedor.css?v=<?php echo time(); ?>">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .kpi-card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+      border: 1px solid rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+    }
+    .kpi-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 15px;
+    }
+    .kpi-icon-wrapper {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 15px;
+      font-size: 30px;
+    }
+    .icon-egg { background: #fff7ed; }
+    .icon-money { background: #ecfdf5; }
+    .icon-feed { background: #fef3c7; }
+    .icon-truck { background: #f0f9ff; }
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+    .kpi-unit {
+      font-size: 14px;
+      color: #64748b;
+      font-weight: 500;
+      margin-bottom: 15px;
+    }
+    .kpi-trend {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .trend-up { color: #10b981; }
+    .trend-down { color: #ef4444; }
+    .trend-neutral { color: #94a3b8; }
+    .trend-text { color: #64748b; font-weight: 500; font-size: 12px; }
+  </style>
 </head>
 <body>
 
@@ -263,76 +367,63 @@ $current_page = basename($_SERVER['PHP_SELF']);
 
   <!-- Main Content -->
   <main class="main-content">
-    <header class="app-header">
+    <header class="app-header" style="display: flex; justify-content: space-between; align-items: center; background: transparent; border: none; padding-bottom: 0;">
       <div>
-        <h1>Mi Resumen Granja</h1>
-        <p>Revisa cómo va la recolección, tus paquetes listos y envíos programados.</p>
+        <h1 style="font-size: 26px; font-weight: 800; color: #0f172a; margin: 0;">Dashboard</h1>
       </div>
-      <a href="produccion_proveedor.php" class="header-btn">
-        <span>✚</span> Registrar Postura (Recolección)
-      </a>
+      <div style="display: flex; align-items: center; gap: 8px; color: #334155; font-weight: 600; font-size: 14px; background: white; padding: 8px 16px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;">
+        <span>📅</span> Últimos 15 días <span>⌄</span>
+      </div>
     </header>
 
-    <!-- Tarjetas Financieras -->
-    <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 20px;">
-      <div class="metric-card" style="background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-left: 4px solid var(--primary);">
-        <span class="label" style="color: var(--text-medium); font-weight: 800;">Ganancia Bruta Estimada 💰</span>
-        <span class="value" style="color: var(--text-dark); font-size: 26px;">$<?php echo number_format($gananciaBruta, 2); ?></span>
-        <div style="font-size: 11px; color: var(--text-medium); margin-top: 5px; font-weight: 600;">(Solo huevos aptos para consumo)</div>
+    <!-- Tarjetas Principales (KPIs) -->
+    <div class="kpi-grid">
+      <!-- Producción -->
+      <div class="kpi-card">
+        <div class="kpi-title">Producción de huevos</div>
+        <div class="kpi-icon-wrapper icon-egg">🥚</div>
+        <div class="kpi-value"><?php echo number_format($prodActual); ?></div>
+        <div class="kpi-unit">Huevos</div>
+        <div class="kpi-trend <?php echo $tendenciaProd > 0 ? 'trend-up' : ($tendenciaProd < 0 ? 'trend-down' : 'trend-neutral'); ?>">
+          <?php echo $tendenciaProd > 0 ? '▲' : ($tendenciaProd < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaProd), 1); ?>%
+          <span class="trend-text">vs. periodo anterior</span>
+        </div>
       </div>
-      <div class="metric-card" style="background: linear-gradient(135deg, #fff5f5, #fee2e2); border-left: 4px solid #ef4444;">
-        <span class="label" style="color: #b91c1c; font-weight: 800;">Costo de Alimento Invertido 🌽</span>
-        <span class="value" style="color: #ef4444; font-size: 26px;">-$<?php echo number_format($costoAlimento, 2); ?></span>
-        <div style="font-size: 11px; color: #b91c1c; margin-top: 5px; font-weight: 600;">(Descontado de la ganancia)</div>
-      </div>
-      <div class="metric-card" style="background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-left: 4px solid #10b981;">
-        <span class="label" style="color: #047857; font-weight: 800;">Ganancia Neta Estimada 💵</span>
-        <span class="value" style="color: #10b981; font-size: 26px;">$<?php echo number_format($gananciaNeta, 2); ?></span>
-        <div style="font-size: 11px; color: #047857; margin-top: 5px; font-weight: 600;">(Ganancia Bruta - Costo Alimento)</div>
-      </div>
-    </div>
 
-    <!-- Métricas del Dashboard -->
-    <div class="metrics-grid">
-      <div class="metric-card success">
-        <span class="label">Huevos Recolectados 🥚</span>
-        <span class="value"><?php echo number_format($huevosProducidos); ?> ud</span>
+      <!-- Ganancia -->
+      <div class="kpi-card">
+        <div class="kpi-title">Ganancia estimada</div>
+        <div class="kpi-icon-wrapper icon-money">💲</div>
+        <div class="kpi-value">$ <?php echo number_format($gananciaActual); ?></div>
+        <div class="kpi-unit">MXN</div>
+        <div class="kpi-trend <?php echo $tendenciaGanancia > 0 ? 'trend-up' : ($tendenciaGanancia < 0 ? 'trend-down' : 'trend-neutral'); ?>">
+          <?php echo $tendenciaGanancia > 0 ? '▲' : ($tendenciaGanancia < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaGanancia), 1); ?>%
+          <span class="trend-text">vs. periodo anterior</span>
+        </div>
       </div>
-      <div class="metric-card warn">
-        <span class="label">No Viables (Pigmentación) 🎨</span>
-        <span class="value"><?php echo number_format($huevosNoViables); ?> ud</span>
+
+      <!-- Alimento -->
+      <div class="kpi-card">
+        <div class="kpi-title">Alimento consumido</div>
+        <div class="kpi-icon-wrapper icon-feed">🌽</div>
+        <div class="kpi-value"><?php echo number_format($alimentoActual); ?></div>
+        <div class="kpi-unit">kg</div>
+        <div class="kpi-trend <?php echo $tendenciaAlimento > 0 ? 'trend-up' : ($tendenciaAlimento < 0 ? 'trend-down' : 'trend-neutral'); ?>">
+          <?php echo $tendenciaAlimento > 0 ? '▲' : ($tendenciaAlimento < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaAlimento), 1); ?>%
+          <span class="trend-text">vs. periodo anterior</span>
+        </div>
       </div>
-      <div class="metric-card danger">
-        <span class="label">Mermas (Rotos / Dañados) 🩹</span>
-        <span class="value"><?php echo number_format($huevosMermas); ?> ud</span>
-      </div>
-      <div class="metric-card success">
-        <span class="label">Listos en Almacén 🧺</span>
-        <span class="value"><?php echo number_format($huevosDisponibles); ?> ud</span>
-      </div>
-      <div class="metric-card">
-        <span class="label">Paquetes Activos 📦</span>
-        <span class="value"><?php echo $lotesActivos; ?> lotes</span>
-      </div>
-      <div class="metric-card warn">
-        <span class="label">Por Vencer Pronto ⚠️</span>
-        <span class="value"><?php echo $lotesProximos; ?> lotes</span>
-      </div>
-      <div class="metric-card danger">
-        <span class="label">Lotes Vencidos ❌</span>
-        <span class="value"><?php echo $lotesCaducados; ?> lotes</span>
-      </div>
-      <div class="metric-card">
-        <span class="label">Envíos por Recoger 🚚</span>
-        <span class="value"><?php echo $entregasPendientes; ?> sol.</span>
-      </div>
-      <div class="metric-card warn">
-        <span class="label">Repartidor en Camino 🛣️</span>
-        <span class="value"><?php echo $entregasEnRuta; ?> ruta</span>
-      </div>
-      <div class="metric-card success">
-        <span class="label">Entregas Exitosas 🎉</span>
-        <span class="value"><?php echo $entregasRecibidas; ?> ent.</span>
+
+      <!-- Recolección -->
+      <div class="kpi-card">
+        <div class="kpi-title">Recolección</div>
+        <div class="kpi-icon-wrapper icon-truck">🚚</div>
+        <div class="kpi-value"><?php echo number_format($rutasActual); ?></div>
+        <div class="kpi-unit">Rutas</div>
+        <div class="kpi-trend <?php echo $tendenciaRutas > 0 ? 'trend-up' : ($tendenciaRutas < 0 ? 'trend-down' : 'trend-neutral'); ?>">
+          <?php echo $tendenciaRutas > 0 ? '▲' : ($tendenciaRutas < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaRutas), 1); ?>%
+          <span class="trend-text">vs. periodo anterior</span>
+        </div>
       </div>
     </div>
 
