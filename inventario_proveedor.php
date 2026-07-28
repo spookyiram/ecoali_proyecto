@@ -325,6 +325,15 @@ $current_page = basename($_SERVER['PHP_SELF']);
 
     <div class="card" style="padding: 24px;">
       <h3>Inventario Completo de Lotes</h3>
+      
+      <!-- Leyenda del Semáforo de Frescura -->
+      <div style="margin-bottom: 20px; font-size: 13px; color: var(--text-medium); display: flex; gap: 15px; align-items: center; background: #f8fafc; padding: 12px 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
+        <span style="font-weight: 800; color: var(--text-dark);">Indicador de Frescura:</span>
+        <span style="display: flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: #10b981; box-shadow: 0 0 5px rgba(16,185,129,0.5);"></span> Fresco (0-1 día)</span>
+        <span style="display: flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 5px rgba(245,158,11,0.5);"></span> Atención (2 días)</span>
+        <span style="display: flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: #ef4444; box-shadow: 0 0 5px rgba(239,68,68,0.5);"></span> Crítico (3+ días)</span>
+      </div>
+
       <div class="table-responsive">
         <table class="data-table">
           <thead>
@@ -343,6 +352,21 @@ $current_page = basename($_SERVER['PHP_SELF']);
             <?php if (!empty($lotesList)): ?>
               <?php foreach ($lotesList as $row): 
                 $estado = strtolower($row["estado"]);
+                
+                // Calcular frescura (días desde postura)
+                $fecha_postura = new DateTime($row["fecha_postura"]);
+                $hoy = new DateTime();
+                $diferencia = $hoy->diff($fecha_postura)->days;
+                
+                $color_frescura = '#10b981'; // Verde (Fresco)
+                $tooltip_frescura = 'Fresco (0-1 día)';
+                if ($diferencia == 2) {
+                    $color_frescura = '#f59e0b'; // Naranja (Atención)
+                    $tooltip_frescura = 'Atención (2 días)';
+                } elseif ($diferencia >= 3) {
+                    $color_frescura = '#ef4444'; // Rojo (Crítico)
+                    $tooltip_frescura = 'Crítico (3+ días)';
+                }
               ?>
                 <tr class="row-inventario" data-estado="<?php echo $estado; ?>">
                   <td><strong style="color: var(--text-dark);"><?php echo htmlspecialchars($row["codigo_lote"]); ?></strong></td>
@@ -350,7 +374,12 @@ $current_page = basename($_SERVER['PHP_SELF']);
                   <td><?php echo htmlspecialchars($row["producto_nombre"] . " (" . $row["producto_tamano"] . ")"); ?></td>
                   <td><?php echo number_format($row["cantidad_inicial"]); ?> ud</td>
                   <td><strong style="color: var(--secondary);"><?php echo number_format($row["cantidad"]); ?> ud</strong></td>
-                  <td><?php echo date("d/m/Y", strtotime($row["fecha_postura"])); ?></td>
+                  <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <span title="<?php echo $tooltip_frescura; ?>" style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: <?php echo $color_frescura; ?>; box-shadow: 0 0 5px <?php echo $color_frescura; ?>80; cursor: help;"></span>
+                      <?php echo date("d/m/Y", strtotime($row["fecha_postura"])); ?>
+                    </div>
+                  </td>
                   <td><?php echo date("d/m/Y", strtotime($row["fecha_caducidad"])); ?></td>
                   <td><span class="badge-status <?php echo $estado; ?>"><?php echo htmlspecialchars($row["estado"]); ?></span></td>
                 </tr>
