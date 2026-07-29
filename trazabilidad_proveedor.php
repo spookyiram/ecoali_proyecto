@@ -84,7 +84,7 @@ if (!empty($lote_code)) {
     $stmtInfo->close();
 }
 
-$current_page = basename($_SERVER['PHP_SELF']);
+$current_page = basename(__FILE__);
 ?>
 <!DOCTYPE html>
 <html lang="es">

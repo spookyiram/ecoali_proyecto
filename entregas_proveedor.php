@@ -221,7 +221,7 @@ $stmtList->close();
 
 $preselected_lote_id = (int)($_GET["lote_id"] ?? 0);
 
-$current_page = basename($_SERVER['PHP_SELF']);
+$current_page = basename(__FILE__);
 ?>
 <!DOCTYPE html>
 <html lang="es">

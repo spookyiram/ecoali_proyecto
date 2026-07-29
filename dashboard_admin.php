@@ -204,7 +204,7 @@ $resultUltPedidos = $conn->query($sqlUltPedidos);
 
     <div class="nav">
       <?php
-      $current_page = basename($_SERVER['PHP_SELF']);
+      $current_page = basename(__FILE__);
       $menu_items = [
           'dashboard_admin.php' => 'Dashboard',
           'usuarios_admin.php' => 'Usuarios',

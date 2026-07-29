@@ -4,20 +4,19 @@
 
 body {
   margin: 0;
-  background: #1f211f;
+  background: #fff5ed;
   font-family: "Manrope", Arial, sans-serif;
   color: #462800;
 }
 
 .gestin-de-inventario {
-  width: calc(100% - 36px);
-  min-height: calc(100vh - 36px);
-  margin: 18px;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
   padding-left: 250px;
   position: relative;
   background: #fff5ed;
   overflow: hidden;
-  box-shadow: 0 25px 60px rgba(0,0,0,.25);
 }
 
 .gestin-de-inventario .organic-background {
@@ -58,10 +57,10 @@ body {
 
 .gestin-de-inventario .aside {
   position: fixed;
-  top: 18px;
-  left: 18px;
+  top: 0;
+  left: 0;
   width: 250px;
-  height: calc(100vh - 36px);
+  height: 100vh;
   background: rgba(255,245,237,.92);
   border-radius: 0 34px 34px 0;
   padding: 30px 18px;

@@ -182,9 +182,9 @@ body {
   /* Reset admin layout container margins on tablet and mobile to let content take full width */
   .gestin-de-inventario {
     padding-left: 0 !important;
-    margin: 10px !important;
-    width: calc(100% - 20px) !important;
-    min-height: calc(100vh - 20px) !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-height: 100vh !important;
   }
 
   /* Ensure original admin header bar matches full width on tablet and mobile */
