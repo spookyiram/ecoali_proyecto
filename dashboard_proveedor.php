@@ -133,36 +133,65 @@ function calcularTendencia($actual, $anterior) {
     return (($actual - $anterior) / $anterior) * 100;
 }
 
-// 1. Producción (Huevos)
+// 1. Producción (Huevos Aptos, Totales, Cajas, Conos)
 $stmtT1 = $conn->prepare("SELECT 
-    COALESCE(SUM(CASE WHEN fecha_produccion BETWEEN ? AND ? THEN cantidad ELSE 0 END), 0) as actual,
-    COALESCE(SUM(CASE WHEN fecha_produccion BETWEEN ? AND ? THEN cantidad ELSE 0 END), 0) as anterior
+    COALESCE(SUM(CASE WHEN fecha_produccion BETWEEN ? AND ? THEN cantidad ELSE 0 END), 0) as aptos_actual,
+    COALESCE(SUM(CASE WHEN fecha_produccion BETWEEN ? AND ? THEN cantidad ELSE 0 END), 0) as aptos_anterior,
+    COALESCE(SUM(CASE WHEN fecha_produccion BETWEEN ? AND ? THEN (cantidad + no_viable + merma) ELSE 0 END), 0) as tot_actual,
+    COALESCE(SUM(CASE WHEN fecha_produccion BETWEEN ? AND ? THEN (cantidad + no_viable + merma) ELSE 0 END), 0) as tot_anterior
     FROM produccion WHERE proveedor_id = ?");
-$stmtT1->bind_param("ssssi", $fecha_inicio_actual, $fecha_fin_actual, $fecha_inicio_anterior, $fecha_fin_anterior, $proveedor_id);
+$stmtT1->bind_param("ssssssssi", 
+    $fecha_inicio_actual, $fecha_fin_actual, 
+    $fecha_inicio_anterior, $fecha_fin_anterior,
+    $fecha_inicio_actual, $fecha_fin_actual, 
+    $fecha_inicio_anterior, $fecha_fin_anterior, 
+    $proveedor_id
+);
 $stmtT1->execute();
 $resT1 = $stmtT1->get_result()->fetch_assoc();
-$prodActual = (int)$resT1['actual'];
-$prodAnterior = (int)$resT1['anterior'];
-$tendenciaProd = calcularTendencia($prodActual, $prodAnterior);
+$huevosAptosActual = (int)$resT1['aptos_actual'];
+$huevosAptosAnterior = (int)$resT1['aptos_anterior'];
+$tendenciaHuevosAptos = calcularTendencia($huevosAptosActual, $huevosAptosAnterior);
+
+$huevosTotalesActual = (int)$resT1['tot_actual'];
+$huevosTotalesAnterior = (int)$resT1['tot_anterior'];
+$tendenciaHuevosTotales = calcularTendencia($huevosTotalesActual, $huevosTotalesAnterior);
+
+$cajasActual = (int)floor($huevosAptosActual / 360);
+$cajasAnterior = (int)floor($huevosAptosAnterior / 360);
+$tendenciaCajas = calcularTendencia($cajasActual, $cajasAnterior);
+
+$conosActual = (int)floor(($huevosAptosActual % 360) / 30);
+$conosAnterior = (int)floor(($huevosAptosAnterior % 360) / 30);
+$tendenciaConos = calcularTendencia($conosActual, $conosAnterior);
+
+$prodActual = $huevosTotalesActual;
 $stmtT1->close();
 
 // 2. Ganancia Estimada y Alimento Consumido
 $stmtT2 = $conn->prepare("SELECT 
-    COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.cantidad * p.precio ELSE 0 END), 0) as ganancia_actual,
-    COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.cantidad * p.precio ELSE 0 END), 0) as ganancia_anterior,
+    COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.cantidad * p.precio ELSE 0 END), 0) as ing_actual,
+    COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.cantidad * p.precio ELSE 0 END), 0) as ing_anterior,
     COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.costo_alimento ELSE 0 END), 0) as alimento_actual,
     COALESCE(SUM(CASE WHEN pr.fecha_produccion BETWEEN ? AND ? THEN pr.costo_alimento ELSE 0 END), 0) as alimento_anterior
     FROM produccion pr INNER JOIN productos p ON pr.producto_id = p.id WHERE pr.proveedor_id = ?");
 $stmtT2->bind_param("ssssssssi", $fecha_inicio_actual, $fecha_fin_actual, $fecha_inicio_anterior, $fecha_fin_anterior, $fecha_inicio_actual, $fecha_fin_actual, $fecha_inicio_anterior, $fecha_fin_anterior, $proveedor_id);
 $stmtT2->execute();
 $resT2 = $stmtT2->get_result()->fetch_assoc();
-$gananciaActual = (float)$resT2['ganancia_actual'] - (float)$resT2['alimento_actual'];
-$gananciaAnterior = (float)$resT2['ganancia_anterior'] - (float)$resT2['alimento_anterior'];
-$tendenciaGanancia = calcularTendencia($gananciaActual, $gananciaAnterior);
+
+$ingresosActual = (float)$resT2['ing_actual'];
+$ingresosAnterior = (float)$resT2['ing_anterior'];
 
 $alimentoActual = (float)$resT2['alimento_actual'];
 $alimentoAnterior = (float)$resT2['alimento_anterior'];
 $tendenciaAlimento = calcularTendencia($alimentoActual, $alimentoAnterior);
+
+$gananciaActual = $ingresosActual - $alimentoActual;
+$gananciaAnterior = $ingresosAnterior - $alimentoAnterior;
+$tendenciaGanancia = calcularTendencia($gananciaActual, $gananciaAnterior);
+
+$precioPromedio = $huevosAptosActual > 0 ? ($ingresosActual / $huevosAptosActual) : 2.77;
+$otrosCostos = 0.00;
 $stmtT2->close();
 
 // 3. Recolección (Rutas/Entregas)
@@ -376,21 +405,9 @@ $current_page = basename(__FILE__);
       </div>
     </header>
 
-    <!-- Tarjetas Principales (KPIs) -->
+    <!-- Tarjetas Principales (KPIs - Diapositiva 4) -->
     <div class="kpi-grid">
-      <!-- Producción -->
-      <div class="kpi-card">
-        <div class="kpi-title">Producción de huevos</div>
-        <div class="kpi-icon-wrapper icon-egg">🥚</div>
-        <div class="kpi-value"><?php echo number_format($prodActual); ?></div>
-        <div class="kpi-unit">Huevos</div>
-        <div class="kpi-trend <?php echo $tendenciaProd > 0 ? 'trend-up' : ($tendenciaProd < 0 ? 'trend-down' : 'trend-neutral'); ?>">
-          <?php echo $tendenciaProd > 0 ? '▲' : ($tendenciaProd < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaProd), 1); ?>%
-          <span class="trend-text">vs. periodo anterior</span>
-        </div>
-      </div>
-
-      <!-- Ganancia -->
+      <!-- 1. Ganancia Estimada -->
       <div class="kpi-card">
         <div class="kpi-title">Ganancia estimada</div>
         <div class="kpi-icon-wrapper icon-money">💲</div>
@@ -402,29 +419,121 @@ $current_page = basename(__FILE__);
         </div>
       </div>
 
-      <!-- Alimento -->
+      <!-- 2. Huevos Aptos para Consumo -->
       <div class="kpi-card">
-        <div class="kpi-title">Alimento consumido</div>
+        <div class="kpi-title">Huevos aptos para consumo</div>
+        <div class="kpi-icon-wrapper icon-egg">🥚</div>
+        <div class="kpi-value"><?php echo number_format($huevosAptosActual); ?></div>
+        <div class="kpi-unit">Huevos</div>
+        <div class="kpi-trend <?php echo $tendenciaHuevosAptos > 0 ? 'trend-up' : ($tendenciaHuevosAptos < 0 ? 'trend-down' : 'trend-neutral'); ?>">
+          <?php echo $tendenciaHuevosAptos > 0 ? '▲' : ($tendenciaHuevosAptos < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaHuevosAptos), 1); ?>%
+          <span class="trend-text">vs. periodo anterior</span>
+        </div>
+      </div>
+
+      <!-- 3. Cajas Registradas -->
+      <div class="kpi-card">
+        <div class="kpi-title">Cajas registradas</div>
+        <div class="kpi-icon-wrapper" style="background: rgba(217, 119, 6, 0.1); color: #d97706;">📦</div>
+        <div class="kpi-value"><?php echo number_format($cajasActual); ?></div>
+        <div class="kpi-unit">Cajas</div>
+        <div class="kpi-trend <?php echo $tendenciaCajas > 0 ? 'trend-up' : ($tendenciaCajas < 0 ? 'trend-down' : 'trend-neutral'); ?>">
+          <?php echo $tendenciaCajas > 0 ? '▲' : ($tendenciaCajas < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaCajas), 1); ?>%
+          <span class="trend-text">vs. periodo anterior</span>
+        </div>
+      </div>
+
+      <!-- 4. Conos Registrados -->
+      <div class="kpi-card">
+        <div class="kpi-title">Conos registrados</div>
+        <div class="kpi-icon-wrapper" style="background: rgba(14, 165, 233, 0.1); color: #0ea5e9;">🗼</div>
+        <div class="kpi-value"><?php echo number_format($conosActual); ?></div>
+        <div class="kpi-unit">Conos</div>
+        <div class="kpi-trend <?php echo $tendenciaConos > 0 ? 'trend-up' : ($tendenciaConos < 0 ? 'trend-down' : 'trend-neutral'); ?>">
+          <?php echo $tendenciaConos > 0 ? '▲' : ($tendenciaConos < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaConos), 1); ?>%
+          <span class="trend-text">vs. periodo anterior</span>
+        </div>
+      </div>
+
+      <!-- 5. Huevos Registrados -->
+      <div class="kpi-card">
+        <div class="kpi-title">Huevos registrados</div>
+        <div class="kpi-icon-wrapper icon-egg">🥚</div>
+        <div class="kpi-value"><?php echo number_format($huevosTotalesActual); ?></div>
+        <div class="kpi-unit">Huevos</div>
+        <div class="kpi-trend <?php echo $tendenciaHuevosTotales > 0 ? 'trend-up' : ($tendenciaHuevosTotales < 0 ? 'trend-down' : 'trend-neutral'); ?>">
+          <?php echo $tendenciaHuevosTotales > 0 ? '▲' : ($tendenciaHuevosTotales < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaHuevosTotales), 1); ?>%
+          <span class="trend-text">vs. periodo anterior</span>
+        </div>
+      </div>
+
+      <!-- 6. Descuento por Alimento -->
+      <div class="kpi-card">
+        <div class="kpi-title">Descuento por alimento</div>
         <div class="kpi-icon-wrapper icon-feed">🌽</div>
-        <div class="kpi-value"><?php echo number_format($alimentoActual); ?></div>
-        <div class="kpi-unit">kg</div>
+        <div class="kpi-value">$ <?php echo number_format($alimentoActual); ?></div>
+        <div class="kpi-unit">MXN</div>
         <div class="kpi-trend <?php echo $tendenciaAlimento > 0 ? 'trend-up' : ($tendenciaAlimento < 0 ? 'trend-down' : 'trend-neutral'); ?>">
           <?php echo $tendenciaAlimento > 0 ? '▲' : ($tendenciaAlimento < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaAlimento), 1); ?>%
           <span class="trend-text">vs. periodo anterior</span>
         </div>
       </div>
+    </div>
 
-      <!-- Recolección -->
-      <div class="kpi-card">
-        <div class="kpi-title">Recolección</div>
-        <div class="kpi-icon-wrapper icon-truck">🚚</div>
-        <div class="kpi-value"><?php echo number_format($rutasActual); ?></div>
-        <div class="kpi-unit">Rutas</div>
-        <div class="kpi-trend <?php echo $tendenciaRutas > 0 ? 'trend-up' : ($tendenciaRutas < 0 ? 'trend-down' : 'trend-neutral'); ?>">
-          <?php echo $tendenciaRutas > 0 ? '▲' : ($tendenciaRutas < 0 ? '▼' : '−'); ?> <?php echo number_format(abs($tendenciaRutas), 1); ?>%
-          <span class="trend-text">vs. periodo anterior</span>
+    <!-- Barra: Resumen de Resultados (Diapositiva 4) -->
+    <div class="card" style="padding: 20px 24px; margin-bottom: 30px; background: white; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
+      <h3 style="margin-top: 0; margin-bottom: 14px; font-size: 15px; font-weight: 800; color: #0f172a;">Resumen de resultados</h3>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
+        <!-- Item 1: Huevos Aptos -->
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">🥚</span>
+          <div>
+            <div style="font-size: 16px; font-weight: 800; color: #0f172a;"><?php echo number_format($huevosAptosActual); ?></div>
+            <div style="font-size: 12px; color: #64748b; font-weight: 600;">Huevos aptos</div>
+          </div>
+        </div>
+        <span style="font-size: 20px; font-weight: 700; color: #94a3b8;">×</span>
+        
+        <!-- Item 2: Precio Promedio -->
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">💲</span>
+          <div>
+            <div style="font-size: 16px; font-weight: 800; color: #0f172a;">$ <?php echo number_format($precioPromedio, 2); ?></div>
+            <div style="font-size: 12px; color: #64748b; font-weight: 600;">Precio promedio</div>
+          </div>
+        </div>
+        <span style="font-size: 20px; font-weight: 700; color: #94a3b8;">−</span>
+        
+        <!-- Item 3: Costo de Alimento -->
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">🌽</span>
+          <div>
+            <div style="font-size: 16px; font-weight: 800; color: #0f172a;">$ <?php echo number_format($alimentoActual); ?></div>
+            <div style="font-size: 12px; color: #64748b; font-weight: 600;">Costo de alimento</div>
+          </div>
+        </div>
+        <span style="font-size: 20px; font-weight: 700; color: #94a3b8;">−</span>
+        
+        <!-- Item 4: Otros Costos -->
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">🚚</span>
+          <div>
+            <div style="font-size: 16px; font-weight: 800; color: #0f172a;">$ <?php echo number_format($otrosCostos, 2); ?></div>
+            <div style="font-size: 12px; color: #64748b; font-weight: 600;">Otros costos</div>
+          </div>
+        </div>
+        <span style="font-size: 20px; font-weight: 700; color: #94a3b8;">=</span>
+        
+        <!-- Resultado: Ganancia Estimada -->
+        <div style="display: flex; align-items: center; gap: 10px; background: #f0fdf4; padding: 10px 18px; border-radius: 12px; border: 1px solid #bbf7d0;">
+          <span style="font-size: 24px;">💲</span>
+          <div>
+            <div style="font-size: 18px; font-weight: 800; color: #166534;">$ <?php echo number_format($gananciaActual); ?></div>
+            <div style="font-size: 12px; font-weight: 700; color: #15803d;">Ganancia estimada</div>
+          </div>
         </div>
       </div>
+      <div style="margin-top: 12px; font-size: 11.5px; color: #94a3b8; font-weight: 600;">Cálculo basado en producción apta para consumo</div>
     </div>
 
     <!-- Gráficos Interactivos -->

@@ -688,87 +688,174 @@ $current_page = basename(__FILE__);
       <form action="produccion_proveedor.php" method="POST" id="formAgregarPostura">
         <input type="hidden" name="accion" value="agregar">
         
-        <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
-          <div class="form-group">
-            <label>Granja de Origen *</label>
-            <select name="granja_id" id="add_granja_id" required onchange="actualizarCodigoLoteAdd(); calculateViablesAdd();">
-              <option value="">-- Selecciona Granja --</option>
-              <?php foreach ($granjas as $g): ?>
-                <option value="<?php echo $g['id']; ?>" data-identificacion="<?php echo htmlspecialchars($g["identificacion"]); ?>" data-stock="<?php echo $g['stock_cartones']; ?>">🚜 <?php echo htmlspecialchars($g["nombre"]); ?> (<?php echo $g["stock_cartones"]; ?> cartones)</option>
-              <?php endforeach; ?>
-            </select>
+        <!-- Barra de Progreso de 5 Pasos (Diapositiva 6) -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #f8fafc; padding: 12px 16px; border-radius: 14px; border: 1.5px solid #e2e8f0;" id="wizardStepHeader">
+          <div class="wizard-step-item" id="step-dot-1" style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #166534;">
+            <span style="background: #166534; color: white; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-size: 11px;">1</span>
+            <span>Fecha</span>
+          </div>
+          <span style="color: #cbd5e1; font-weight: 700;">➔</span>
+          <div class="wizard-step-item" id="step-dot-2" style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #94a3b8;">
+            <span style="background: #e2e8f0; color: #64748b; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-size: 11px;">2</span>
+            <span>Cantidad</span>
+          </div>
+          <span style="color: #cbd5e1; font-weight: 700;">➔</span>
+          <div class="wizard-step-item" id="step-dot-3" style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #94a3b8;">
+            <span style="background: #e2e8f0; color: #64748b; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-size: 11px;">3</span>
+            <span>Desglose</span>
+          </div>
+          <span style="color: #cbd5e1; font-weight: 700;">➔</span>
+          <div class="wizard-step-item" id="step-dot-4" style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #94a3b8;">
+            <span style="background: #e2e8f0; color: #64748b; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-size: 11px;">4</span>
+            <span>Validación</span>
+          </div>
+          <span style="color: #cbd5e1; font-weight: 700;">➔</span>
+          <div class="wizard-step-item" id="step-dot-5" style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #94a3b8;">
+            <span style="background: #e2e8f0; color: #64748b; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-size: 11px;">5</span>
+            <span>Guardar</span>
+          </div>
+        </div>
+
+        <!-- PASO 1: Solicitar Fecha y Granja -->
+        <div id="wizard-pane-1" class="wizard-pane">
+          <h4 style="margin: 0 0 14px; font-size: 15px; color: var(--text-dark); font-weight: 800;">📅 Paso 1: Solicitar Fecha a Colocar y Granja</h4>
+          <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+            <div class="form-group">
+              <label style="font-weight:700;">Granja de Origen *</label>
+              <select name="granja_id" id="add_granja_id" required onchange="actualizarCodigoLoteAdd(); calculateViablesAdd();">
+                <option value="">-- Selecciona Granja --</option>
+                <?php foreach ($granjas as $g): ?>
+                  <option value="<?php echo $g['id']; ?>" data-identificacion="<?php echo htmlspecialchars($g["identificacion"]); ?>" data-stock="<?php echo $g['stock_cartones']; ?>">🚜 <?php echo htmlspecialchars($g["nombre"]); ?> (<?php echo $g["stock_cartones"]; ?> cartones)</option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label style="font-weight:700;">Fecha de Recolección *</label>
+              <input type="date" name="fecha_produccion" id="add_fecha_produccion" value="<?php echo date('Y-m-d'); ?>" required onchange="actualizarCodigoLoteAdd(); calculateViablesAdd();">
+            </div>
           </div>
 
-          <div class="form-group">
-            <label>Fecha de Recolección *</label>
-            <input type="date" name="fecha_produccion" id="add_fecha_produccion" value="<?php echo date('Y-m-d'); ?>" required onchange="actualizarCodigoLoteAdd(); calculateViablesAdd();">
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label style="font-weight:700;">Nomenclatura de Lote Generado (Autocalculado)</label>
+            <input type="text" id="add_codigo_lote_display" readonly style="background: rgba(0,0,0,0.04); font-weight: 800; color: var(--primary); letter-spacing: 0.5px; border: 1.5px solid var(--glass-border);" value="Selecciona Granja y Fecha">
+          </div>
+
+          <div class="modal-actions" style="margin-top: 20px;">
+            <button type="button" class="btn-cancel" onclick="cerrarModal('modalCrear')">Cancelar</button>
+            <button type="button" class="btn-submit" onclick="goToWizardStep(2)">Continuar al Paso 2 ➔</button>
           </div>
         </div>
 
-        <div class="form-group" style="margin-bottom: 16px;">
-          <label>Nomenclatura de Lote Generado (Autocalculado)</label>
-          <input type="text" id="add_codigo_lote_display" readonly style="background: rgba(0,0,0,0.04); font-weight: 800; color: var(--primary); letter-spacing: 0.5px; border: 1.5px solid var(--glass-border);" value="Selecciona Granja y Fecha">
+        <!-- PASO 2: Registrar Cuántos Huevos Son -->
+        <div id="wizard-pane-2" class="wizard-pane" style="display: none;">
+          <h4 style="margin: 0 0 14px; font-size: 15px; color: var(--text-dark); font-weight: 800;">🥚 Paso 2: Registrar cuántos huevos son</h4>
+          <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Indica la cantidad total general de huevos recolectados en esta postura.</p>
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label style="font-weight: 800; color: var(--text-dark);">Total de Huevos Recolectados (Dato General) *</label>
+            <input type="number" name="huevos_recolectados" id="add_huevos_recolectados" min="1" placeholder="Cantidad total recolectada en el día" required oninput="calculateViablesAdd()" style="font-size: 16px; font-weight: 700; border-color: var(--secondary);">
+          </div>
+
+          <div class="modal-actions" style="margin-top: 20px;">
+            <button type="button" class="btn-cancel" onclick="goToWizardStep(1)">⬅️ Anterior</button>
+            <button type="button" class="btn-submit" onclick="goToWizardStep(3)">Continuar al Paso 3 ➔</button>
+          </div>
         </div>
 
-        <div style="margin: 10px 0 16px 0; border-bottom: 2px solid var(--primary); padding-bottom: 6px;">
-          <h4 style="color: var(--text-dark); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 800;">Desglose Cuantitativo de Postura</h4>
-        </div>
-
-        <div class="form-group" style="margin-bottom: 16px;">
-          <label style="font-weight: 800; color: var(--text-dark);">1. Total de Huevos Recolectados (Dato General) *</label>
-          <input type="number" name="huevos_recolectados" id="add_huevos_recolectados" min="1" placeholder="Cantidad total recolectada en el día" required oninput="calculateViablesAdd()" style="font-size: 15px; font-weight: 700; border-color: var(--secondary);">
-        </div>
-
-        <div class="form-group" style="margin-bottom: 16px;">
-          <label style="font-weight: 800; color: var(--text-dark);">2. Costo de Alimento Invertido ($) *</label>
-          <input type="number" step="0.01" name="costo_alimento" id="add_costo_alimento" min="0" placeholder="Ej: 500.00" required style="font-size: 15px; font-weight: 700; border-color: var(--primary);">
-        </div>
-
-        <div class="size-section-row" style="background: rgba(255, 138, 0, 0.02); border: 1.5px solid var(--glass-border); padding: 16px; border-radius: 18px; margin-bottom: 16px;">
-          <h5 style="color: var(--secondary); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-            <span>🥚</span> Clasificación de Huevos
-          </h5>
+        <!-- PASO 3: Continuar con el Siguiente Dato (Alimento y Clasificación) -->
+        <div id="wizard-pane-3" class="wizard-pane" style="display: none;">
+          <h4 style="margin: 0 0 14px; font-size: 15px; color: var(--text-dark); font-weight: 800;">📋 Paso 3: Alimento e Ingreso del Proceso</h4>
           
-          <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
-            <div class="form-group">
-              <label>Incubables Medianos (56-70g)</label>
-              <input type="number" name="medianos" id="add_medianos" min="0" value="0" placeholder="Ej: 300" oninput="calculateViablesAdd()">
+          <div class="form-group" style="margin-bottom: 16px; background: #f8fafc; padding: 14px; border-radius: 14px; border: 1.5px solid #e2e8f0;">
+            <label style="font-weight: 800; color: #0f172a; display: block; margin-bottom: 8px;">
+              <span>🌾 Asistente de Alimento (Marca Unión 25kg - $285 c/u)</span>
+            </label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div>
+                <span style="font-size: 11.5px; font-weight: 700; color: #64748b; display: block; margin-bottom: 4px;">No. de Bultos (25 kg)</span>
+                <input type="number" id="calc_bultos" min="0" placeholder="Ej. 6" oninput="calcularCostoAlimento()" style="font-size: 14px; font-weight: 700; border-color: var(--primary);">
+              </div>
+              <div>
+                <span style="font-size: 11.5px; font-weight: 700; color: #64748b; display: block; margin-bottom: 4px;">o No. de Aves / Gallinas</span>
+                <input type="number" id="calc_gallinas" min="0" placeholder="Ej. 100" oninput="calcularCostoPorGallinas()" style="font-size: 14px; font-weight: 700; border-color: var(--secondary);">
+              </div>
             </div>
-            <div class="form-group">
-              <label>Incubables Jumbo (>70g)</label>
-              <input type="number" name="jumbo" id="add_jumbo" min="0" value="0" placeholder="Ej: 150" oninput="calculateViablesAdd()">
+            <div id="calc_info_text" style="font-size: 12px; color: #334155; font-weight: 600; margin-top: 8px; display: none;"></div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label style="font-weight: 800; color: var(--text-dark);">Costo de Alimento Invertido ($) *</label>
+            <input type="number" step="0.01" name="costo_alimento" id="add_costo_alimento" min="0" placeholder="Ej: 500.00" required style="font-size: 15px; font-weight: 700; border-color: var(--primary);">
+          </div>
+
+          <div class="size-section-row" style="background: rgba(255, 138, 0, 0.02); border: 1.5px solid var(--glass-border); padding: 16px; border-radius: 18px; margin-bottom: 16px;">
+            <h5 style="color: var(--secondary); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+              <span>🥚</span> Clasificación de Huevos
+            </h5>
+            
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+              <div class="form-group">
+                <label>Incubables Medianos (56-70g)</label>
+                <input type="number" name="medianos" id="add_medianos" min="0" value="0" placeholder="Ej: 300" oninput="calculateViablesAdd()">
+              </div>
+              <div class="form-group">
+                <label>Incubables Jumbo (>70g)</label>
+                <input type="number" name="jumbo" id="add_jumbo" min="0" value="0" placeholder="Ej: 150" oninput="calculateViablesAdd()">
+              </div>
+            </div>
+            
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label>No Viables (Chico, Pigmentados, Deformes)</label>
+                <input type="number" name="no_viable" id="add_no_viable" min="0" value="0" placeholder="Ej: 50" oninput="calculateViablesAdd()">
+              </div>
+              <div class="form-group">
+                <label>Mermas (Rotos / Estrellados / Dañados)</label>
+                <input type="number" name="merma" id="add_merma" min="0" value="0" placeholder="Ej: 20" oninput="calculateViablesAdd()">
+              </div>
             </div>
           </div>
+
+          <div class="modal-actions" style="margin-top: 20px;">
+            <button type="button" class="btn-cancel" onclick="goToWizardStep(2)">⬅️ Anterior</button>
+            <button type="button" class="btn-submit" onclick="goToWizardStep(4)">Continuar al Paso 4 ➔</button>
+          </div>
+        </div>
+
+        <!-- PASO 4: Validar el Orden de Captura -->
+        <div id="wizard-pane-4" class="wizard-pane" style="display: none;">
+          <h4 style="margin: 0 0 14px; font-size: 15px; color: var(--text-dark); font-weight: 800;">🛡️ Paso 4: Validar el orden de captura</h4>
           
-          <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
-            <div class="form-group">
-              <label>No Viables (Chico, Pigmentados, Deformes)</label>
-              <input type="number" name="no_viable" id="add_no_viable" min="0" value="0" placeholder="Ej: 50" oninput="calculateViablesAdd()">
+          <div style="margin-bottom: 16px;">
+            <div id="add_validation_msg" style="font-size: 13px; padding: 12px 16px; border-radius: 12px; margin-bottom: 12px;"></div>
+            
+            <div style="font-size:13px; color:var(--secondary); font-weight:800; padding: 12px 16px; background: rgba(23, 106, 33, 0.06); border-radius: 12px; border: 1px dashed var(--secondary);" id="add_calc_cartones">
+              Se usarán aproximadamente 0 cartones de empaque en total.
             </div>
-            <div class="form-group">
-              <label>Mermas (Rotos / Estrellados / Dañados)</label>
-              <input type="number" name="merma" id="add_merma" min="0" value="0" placeholder="Ej: 20" oninput="calculateViablesAdd()">
-            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label style="font-weight:700;">Observaciones de Trazabilidad</label>
+            <textarea name="observaciones" placeholder="Ej: Recolección limpia en nidos de pastoreo, alimentación orgánica."></textarea>
+          </div>
+
+          <div class="modal-actions" style="margin-top: 20px;">
+            <button type="button" class="btn-cancel" onclick="goToWizardStep(3)">⬅️ Anterior</button>
+            <button type="button" class="btn-submit" onclick="goToWizardStep(5)">Continuar a Confirmación ➔</button>
           </div>
         </div>
 
-        <!-- Indicadores y Validaciones -->
-        <div style="margin-bottom: 16px;">
-          <div id="add_validation_msg" style="font-size: 13px; padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; display: none;"></div>
-          
-          <div style="font-size:13px; color:var(--secondary); font-weight:800; padding: 10px 14px; background: rgba(23, 106, 33, 0.06); border-radius: 12px; border: 1px dashed var(--secondary);" id="add_calc_cartones">
-            Se usarán aproximadamente 0 cartones de empaque en total.
+        <!-- PASO 5: Confirmar y Guardar -->
+        <div id="wizard-pane-5" class="wizard-pane" style="display: none;">
+          <h4 style="margin: 0 0 14px; font-size: 15px; color: var(--text-dark); font-weight: 800;">💾 Paso 5: Confirmar y guardar</h4>
+          <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Revisa que la información captured sea correcta antes de finalizar.</p>
+
+          <div id="wizard_summary_box" style="margin-bottom: 20px;"></div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="goToWizardStep(4)">⬅️ Anterior</button>
+            <button type="submit" class="btn-submit" id="btnSubmitAgregar" disabled>Confirmar y Finalizar</button>
           </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom: 16px;">
-          <label>Observaciones de Trazabilidad</label>
-          <textarea name="observaciones" placeholder="Ej: Recolección limpia en nidos de pastoreo, alimentación orgánica."></textarea>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="btn-cancel" onclick="cerrarModal('modalCrear')">Cancelar</button>
-          <button type="submit" class="btn-submit" id="btnSubmitAgregar" disabled>Registrar Postura y Lotes</button>
         </div>
       </form>
     <?php endif; ?>
@@ -1234,6 +1321,83 @@ function updateCartonCalc(val, elemId) {
     document.getElementById(elemId).textContent = `Se usarán aproximadamente ${cartons} cartones de empaque.`;
 }
 
+let currentWizardStep = 1;
+
+function goToWizardStep(step) {
+    if (step < 1 || step > 5) return;
+    
+    // Validaciones progresivas
+    if (step > 1 && currentWizardStep === 1) {
+        const granja = document.getElementById('add_granja_id').value;
+        if (!granja) {
+            alert('Por favor selecciona una Granja de Origen para continuar.');
+            return;
+        }
+    }
+    if (step > 2 && currentWizardStep === 2) {
+        const recolectados = parseInt(document.getElementById('add_huevos_recolectados').value) || 0;
+        if (recolectados <= 0) {
+            alert('Por favor ingresa la cantidad de huevos recolectados (mayor a 0).');
+            return;
+        }
+    }
+    
+    currentWizardStep = step;
+    for (let i = 1; i <= 5; i++) {
+        const pane = document.getElementById('wizard-pane-' + i);
+        const dot = document.getElementById('step-dot-' + i);
+        if (pane) pane.style.display = (i === step) ? 'block' : 'none';
+        if (dot) {
+            if (i === step) {
+                dot.style.color = '#166534';
+                dot.style.fontWeight = '800';
+                dot.querySelector('span:first-child').style.background = '#166534';
+                dot.querySelector('span:first-child').style.color = 'white';
+            } else if (i < step) {
+                dot.style.color = '#15803d';
+                dot.style.fontWeight = '700';
+                dot.querySelector('span:first-child').style.background = '#bbf7d0';
+                dot.querySelector('span:first-child').style.color = '#166534';
+            } else {
+                dot.style.color = '#94a3b8';
+                dot.style.fontWeight = '700';
+                dot.querySelector('span:first-child').style.background = '#e2e8f0';
+                dot.querySelector('span:first-child').style.color = '#64748b';
+            }
+        }
+    }
+    if (step === 5) {
+        updateWizardSummary();
+    }
+}
+
+function updateWizardSummary() {
+    const granjaSelect = document.getElementById('add_granja_id');
+    const granjaNombre = granjaSelect.options[granjaSelect.selectedIndex]?.text || 'No seleccionada';
+    const fecha = document.getElementById('add_fecha_produccion').value;
+    const lote = document.getElementById('add_codigo_lote_display').value;
+    const total = document.getElementById('add_huevos_recolectados').value || '0';
+    const alimento = document.getElementById('add_costo_alimento').value || '0.00';
+    const medianos = document.getElementById('add_medianos').value || '0';
+    const jumbo = document.getElementById('add_jumbo').value || '0';
+    const noViable = document.getElementById('add_no_viable').value || '0';
+    const merma = document.getElementById('add_merma').value || '0';
+
+    const html = `
+        <div style="background:#f0fdf4; border:1.5px solid #bbf7d0; padding:16px; border-radius:14px; font-size:13px; color:#166534;">
+            <h5 style="margin:0 0 10px; font-weight:800; font-size:14px; color:#15803d;">✅ Resumen de Captura Guiada (Paso 5)</h5>
+            <p style="margin:4px 0;"><strong>Granja:</strong> ${granjaNombre}</p>
+            <p style="margin:4px 0;"><strong>Código de Lote:</strong> ${lote}</p>
+            <p style="margin:4px 0;"><strong>Fecha de Recolección:</strong> ${fecha}</p>
+            <p style="margin:4px 0;"><strong>Total Huevos:</strong> ${total} uds</p>
+            <p style="margin:4px 0;"><strong>Inversión en Alimento:</strong> $${parseFloat(alimento).toFixed(2)} MXN</p>
+            <hr style="border:none; border-top:1px dashed #bbf7d0; margin:10px 0;">
+            <p style="margin:4px 0;"><strong>Desglose:</strong> Medianos (${medianos}) | Jumbo (${jumbo}) | No Viables (${noViable}) | Mermas (${merma})</p>
+        </div>
+    `;
+    document.getElementById('wizard_summary_box').innerHTML = html;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     actualizarVistaPaginacion();
 });
@@ -1275,6 +1439,37 @@ document.addEventListener("DOMContentLoaded", () => {
 </div>
 
 <script>
+  function calcularCostoAlimento() {
+      const bultos = parseFloat(document.getElementById('calc_bultos').value) || 0;
+      const precioBulto = 285;
+      const costoTotal = bultos * precioBulto;
+      const infoText = document.getElementById('calc_info_text');
+      
+      if (bultos > 0) {
+          document.getElementById('add_costo_alimento').value = costoTotal.toFixed(2);
+          const kgTotal = bultos * 25;
+          infoText.style.display = 'block';
+          infoText.innerHTML = `🌾 <strong>${bultos} bultos Unión</strong> (${kgTotal} kg) × $285.00 = <strong style="color:#166534;">$${costoTotal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN</strong>`;
+      } else {
+          infoText.style.display = 'none';
+      }
+  }
+
+  function calcularCostoPorGallinas() {
+      const gallinas = parseFloat(document.getElementById('calc_gallinas').value) || 0;
+      if (gallinas > 0) {
+          // 1 gallina consume 100g/día. A 15 días: gallinas * 0.06 bultos de 25kg
+          const bultos = Math.ceil(gallinas * 0.06);
+          document.getElementById('calc_bultos').value = bultos;
+          calcularCostoAlimento();
+          const infoText = document.getElementById('calc_info_text');
+          infoText.innerHTML += ` <span style="color:#2563eb;">(Estimado a 15 días para ${gallinas} aves)</span>`;
+      } else {
+          document.getElementById('calc_bultos').value = '';
+          calcularCostoAlimento();
+      }
+  }
+
   let donaSpeechUtterance = null;
   let voiceRecognition = null;
 

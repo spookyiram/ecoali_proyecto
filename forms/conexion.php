@@ -143,6 +143,12 @@ if ($resColInvInit && $resColInvInit->num_rows === 0) {
     $conn->query("UPDATE `inventario_huevos` SET `cantidad_inicial` = `cantidad` WHERE `cantidad_inicial` = 0");
 }
 
+// 9.1.3 MIGRACIÓN AUTOMÁTICA: AGREGAR costo_alimento A produccion SI NO EXISTE
+$resColCost = $conn->query("SHOW COLUMNS FROM `produccion` LIKE 'costo_alimento'");
+if ($resColCost && $resColCost->num_rows === 0) {
+    $conn->query("ALTER TABLE `produccion` ADD COLUMN `costo_alimento` DECIMAL(10,2) NOT NULL DEFAULT 0.00 AFTER `merma`");
+}
+
 // 9.1.3 MIGRACIÓN AUTOMÁTICA: COMPATIBILIDAD ENUM ESTADO EN inventario_huevos
 $conn->query("ALTER TABLE `inventario_huevos` MODIFY COLUMN `estado` ENUM('disponible','bajo_stock','caducado','vendido','activo','proximo_caducar') DEFAULT 'disponible'");
 
