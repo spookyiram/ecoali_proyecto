@@ -477,7 +477,7 @@ while ($row = $resH->fetch_assoc()) {
 }
 $stmtH->close();
 
-$current_page = basename(__FILE__);
+$current_page = preg_replace('/\.php$/', '', basename(__FILE__));
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -495,47 +495,44 @@ $current_page = basename(__FILE__);
   
   <!-- Sidebar -->
   <aside class="sidebar">
-    <div class="brand">🌱 ECOALI</div>
+    <div class="brand">ECOALI</div>
 
-    <div class="profile-card">
-      <div class="avatar">👨‍🌾</div>
+    <a href="editar_perfil" class="profile-card">
+      <div class="avatar"><?php echo strtoupper(substr($nombre_empresa ?? 'G', 0, 1)); ?></div>
       <div class="info">
         <h4><?php echo htmlspecialchars($nombre_empresa); ?></h4>
         <p>Granjero Proveedor</p>
       </div>
-    </div>
+    </a>
 
     <nav class="sidebar-menu">
-      <a href="dashboard_proveedor.php" class="menu-link <?php echo ($current_page === 'dashboard_proveedor.php') ? 'active' : ''; ?>">
-        <span>🚜</span> <span>Mi Resumen</span>
+      <a href="dashboard_proveedor" class="menu-link <?php echo ($current_page === 'dashboard_proveedor') ? 'active' : ''; ?>">
+        <span>Mi Resumen</span>
       </a>
-      <a href="produccion_proveedor.php" class="menu-link <?php echo ($current_page === 'produccion_proveedor.php') ? 'active' : ''; ?>">
-        <span>🥚</span> <span>Registrar Postura (Recolección)</span>
+      <a href="produccion_proveedor" class="menu-link <?php echo ($current_page === 'produccion_proveedor') ? 'active' : ''; ?>">
+        <span>Registrar Postura</span>
       </a>
-      <a href="lotes_proveedor.php" class="menu-link <?php echo ($current_page === 'lotes_proveedor.php') ? 'active' : ''; ?>">
-        <span>📦</span> <span>Mis Lotes de Huevos</span>
+      <a href="lotes_proveedor" class="menu-link <?php echo ($current_page === 'lotes_proveedor') ? 'active' : ''; ?>">
+        <span>Mis Lotes de Huevos</span>
       </a>
-      <a href="inventario_proveedor.php" class="menu-link <?php echo ($current_page === 'inventario_proveedor.php') ? 'active' : ''; ?>">
-        <span>🧺</span> <span>Mi Almacén (Stock)</span>
+      <a href="inventario_proveedor" class="menu-link <?php echo ($current_page === 'inventario_proveedor') ? 'active' : ''; ?>">
+        <span>Mi Almacén</span>
       </a>
-      <a href="entregas_proveedor.php" class="menu-link <?php echo ($current_page === 'entregas_proveedor.php') ? 'active' : ''; ?>">
-        <span>🚚</span> <span>Enviar al CEDIS (Entregas)</span>
+      <a href="entregas_proveedor" class="menu-link <?php echo ($current_page === 'entregas_proveedor') ? 'active' : ''; ?>">
+        <span>Enviar al CEDIS</span>
       </a>
-      <a href="trazabilidad_proveedor.php" class="menu-link <?php echo ($current_page === 'trazabilidad_proveedor.php') ? 'active' : ''; ?>">
-        <span>🔍</span> <span>Origen y Calidad</span>
+      <a href="trazabilidad_proveedor" class="menu-link <?php echo ($current_page === 'trazabilidad_proveedor') ? 'active' : ''; ?>">
+        <span>Origen y Calidad</span>
       </a>
-      <a href="reportes_proveedor.php" class="menu-link <?php echo ($current_page === 'reportes_proveedor.php') ? 'active' : ''; ?>">
-        <span>📊</span> <span>Mis Reportes</span>
-      </a>
-      <a href="editar_perfil.php" class="menu-link <?php echo ($current_page === 'editar_perfil.php') ? 'active' : ''; ?>">
-        <span>⚙️</span> <span>Mi Perfil y Granjas</span>
+      <a href="reportes_proveedor" class="menu-link <?php echo ($current_page === 'reportes_proveedor') ? 'active' : ''; ?>">
+        <span>Mis Reportes</span>
       </a>
     </nav>
 
     <div class="sidebar-footer">
-      <a href="logout.php" style="text-decoration:none;">
+      <a href="logout" style="text-decoration:none;">
         <button class="logout-btn">
-          <span>🚪</span> Salir (Cerrar Sesión)
+          <span>Cerrar Sesión</span>
         </button>
       </a>
     </div>
@@ -642,23 +639,23 @@ $current_page = basename(__FILE__);
 
   <!-- Mobile Nav -->
   <nav class="mobile-nav">
-    <a href="dashboard_proveedor.php" class="mobile-nav-btn">
+    <a href="dashboard_proveedor" class="mobile-nav-btn">
       <span>🚜</span>
       <span>Mi Resumen</span>
     </a>
-    <a href="produccion_proveedor.php" class="mobile-nav-btn active">
+    <a href="produccion_proveedor" class="mobile-nav-btn active">
       <span>🥚</span>
       <span>Postura</span>
     </a>
-    <a href="inventario_proveedor.php" class="mobile-nav-btn">
+    <a href="inventario_proveedor" class="mobile-nav-btn">
       <span>🧺</span>
       <span>Almacén</span>
     </a>
-    <a href="entregas_proveedor.php" class="mobile-nav-btn">
+    <a href="entregas_proveedor" class="mobile-nav-btn">
       <span>🚚</span>
       <span>Entregas</span>
     </a>
-    <a href="editar_perfil.php" class="mobile-nav-btn">
+    <a href="editar_perfil" class="mobile-nav-btn">
       <span>⚙️</span>
       <span>Perfil</span>
     </a>
@@ -682,10 +679,10 @@ $current_page = basename(__FILE__);
         <span style="font-size:36px;">🚜</span>
         <h4 style="margin: 10px 0; color: #b02500;">Falta Registrar Granjas</h4>
         <p style="font-size: 13px; color: var(--text-medium); line-height: 1.5; margin-bottom: 20px;">Debe registrar al menos una granja en "Mi Perfil" antes de registrar producción por trazabilidad.</p>
-        <a href="editar_perfil.php" class="btn-submit" style="text-decoration:none;">Ir a Mi Perfil</a>
+        <a href="editar_perfil" class="btn-submit" style="text-decoration:none;">Ir a Mi Perfil</a>
       </div>
     <?php else: ?>
-      <form action="produccion_proveedor.php" method="POST" id="formAgregarPostura">
+      <form action="produccion_proveedor" method="POST" id="formAgregarPostura">
         <input type="hidden" name="accion" value="agregar">
         
         <!-- Barra de Progreso de 5 Pasos (Diapositiva 6) -->

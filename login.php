@@ -124,26 +124,13 @@ session_start();
     }
 
     .showcase-brand {
-      font-family: 'Outfit', sans-serif;
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -1px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffffff;
+      text-transform: uppercase;
       animation: slideDown 0.8s ease;
-    }
-
-    .showcase-brand span {
-      background: var(--primary);
-      color: white;
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      font-size: 20px;
-      box-shadow: 0 8px 20px rgba(255, 138, 0, 0.3);
     }
 
     .showcase-content {
@@ -464,7 +451,7 @@ session_start();
   <!-- Left Showcase Side -->
   <section class="showcase-side">
     <div class="showcase-brand">
-      <span>🥚</span> EcoAli
+      ECOALI
     </div>
 
     <div class="showcase-content">

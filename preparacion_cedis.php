@@ -77,10 +77,10 @@ $pedidosPrepRes = $conn->query($pedidosPrepQuery);
             --transition-fast: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        body {
-            background-color: var(--bg-dark-mode);
+        html, body {
+            background-color: #121310 !important;
             background-image: radial-gradient(circle at 10% 20%, rgba(255,138,0,0.05) 0%, transparent 40%),
-                              radial-gradient(circle at 90% 80%, rgba(23,106,33,0.05) 0%, transparent 45%);
+                              radial-gradient(circle at 90% 80%, rgba(23,106,33,0.05) 0%, transparent 45%) !important;
             color: var(--text-light);
             font-family: 'Manrope', sans-serif;
             min-height: 100vh;
@@ -576,7 +576,7 @@ $pedidosPrepRes = $conn->query($pedidosPrepQuery);
     <!-- Sidebar Desktop -->
     <aside class="sidebar">
         <div class="brand">
-            <span>🥚</span> ECOALI CEDIS
+            ECOALI CEDIS
         </div>
         
         <div class="profile-card">
@@ -588,13 +588,13 @@ $pedidosPrepRes = $conn->query($pedidosPrepQuery);
         </div>
         
         <nav class="nav-links">
-            <a href="dashboard_cedis.php">📊 Panel General</a>
-            <a href="recepcion_cedis.php">🚚 Recepción Envíos</a>
-            <a href="preparacion_cedis.php" class="active">📦 Preparar Pedidos</a>
-            <a href="inventario_cedis.php">🥚 Inventario & Mermas</a>
+            <a href="dashboard_cedis.php">Panel General</a>
+            <a href="recepcion_cedis.php">Recepción Envíos</a>
+            <a href="preparacion_cedis.php" class="active">Preparar Pedidos</a>
+            <a href="inventario_cedis.php">Inventario & Mermas</a>
         </nav>
         
-        <a href="logout.php" class="logout-link">🚪 Cerrar Sesión</a>
+        <a href="logout.php" class="logout-link">Cerrar Sesión</a>
     </aside>
 
     <!-- Main Content -->
@@ -605,7 +605,7 @@ $pedidosPrepRes = $conn->query($pedidosPrepQuery);
                 <p style="color: var(--text-muted); margin: 5px 0 0 0;">Empaqueta físicamente los pedidos y márcalos listos para la cadena de reparto.</p>
             </div>
             <div class="cedis-badge">
-                📍 <?php echo htmlspecialchars($cedis_nombre); ?>
+                <?php echo htmlspecialchars($cedis_nombre); ?>
             </div>
         </header>
 

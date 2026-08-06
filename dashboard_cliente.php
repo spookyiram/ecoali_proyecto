@@ -306,13 +306,16 @@ if (!empty($pedidos)) {
     .sidebar .profile-card .avatar {
       width: 44px;
       height: 44px;
+      flex-shrink: 0;
       background: var(--primary);
       color: white;
       border-radius: 50%;
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-weight: 800;
-      font-size: 18px;
+      font-size: 17px;
+      line-height: 1;
     }
 
     .sidebar .profile-card .info h4 {
@@ -878,10 +881,10 @@ if (!empty($pedidos)) {
 
   <!-- Sidebar (Desktop) -->
   <aside class="sidebar">
-    <div class="brand">🌱 ECOALI</div>
+    <div class="brand">ECOALI</div>
 
     <div class="profile-card">
-      <div class="avatar">🛒</div>
+      <div class="avatar"><?php echo strtoupper(substr($nombre ?? 'C', 0, 1)); ?></div>
       <div class="info">
         <h4><?php echo htmlspecialchars($nombre . " " . $apellido); ?></h4>
         <p>Cliente Premium</p>
@@ -890,23 +893,23 @@ if (!empty($pedidos)) {
 
     <nav class="sidebar-menu">
       <button class="menu-btn active" onclick="switchTab('catalogo', this)">
-        <span>🥚</span> <span>Comprar Huevos</span>
+        <span>Comprar Huevos</span>
       </button>
       <button class="menu-btn" onclick="switchTab('pedidos', this)">
-        <span>📦</span> <span>Mis Compras</span>
+        <span>Mis Compras</span>
       </button>
       <button class="menu-btn" onclick="switchTab('regalias', this)">
-        <span>💰</span> <span>Mis Ganancias</span>
+        <span>Mis Ganancias</span>
       </button>
       <button class="menu-btn" onclick="switchTab('perfil', this)">
-        <span>🏠</span> <span>Mis Datos</span>
+        <span>Mis Datos</span>
       </button>
     </nav>
 
     <div class="sidebar-footer">
       <a href="logout.php" style="text-decoration:none;">
         <button class="logout-btn">
-          <span>⤶</span> Cerrar Sesión
+          <span>Cerrar Sesión</span>
         </button>
       </a>
     </div>
@@ -2614,19 +2617,15 @@ if (!empty($pedidos)) {
 <!-- Barra de Navegación Inferior Móvil (Requirement 1 & 2) -->
 <nav class="mobile-nav" style="display:none; position:fixed; bottom:0; left:0; width:100%; height:50px; background:rgba(255, 255, 255, 0.98); box-shadow:0 -5px 20px rgba(70, 40, 0, 0.05); border-top:1px solid rgba(213, 164, 112, 0.15); z-index:999999; grid-template-columns:repeat(4, 1fr); align-items:center;">
   <button class="mobile-nav-btn active" onclick="switchTab('catalogo', this)" style="background:none; border:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--text-medium); font-size:12px; font-weight:800; cursor:pointer;">
-    <span style="font-size:15px; transition:transform 0.2s ease;">🥚</span>
     <span>Comprar</span>
   </button>
   <button class="mobile-nav-btn" onclick="switchTab('pedidos', this)" style="background:none; border:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--text-medium); font-size:12px; font-weight:800; cursor:pointer;">
-    <span style="font-size:15px; transition:transform 0.2s ease;">📦</span>
     <span>Mis Compras</span>
   </button>
   <button class="mobile-nav-btn" onclick="switchTab('regalias', this)" style="background:none; border:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--text-medium); font-size:12px; font-weight:800; cursor:pointer;">
-    <span style="font-size:15px; transition:transform 0.2s ease;">💰</span>
     <span>Ganancias</span>
   </button>
   <button class="mobile-nav-btn" onclick="switchTab('perfil', this)" style="background:none; border:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--text-medium); font-size:12px; font-weight:800; cursor:pointer;">
-    <span style="font-size:15px; transition:transform 0.2s ease;">🏠</span>
     <span>Mis Datos</span>
   </button>
 </nav>

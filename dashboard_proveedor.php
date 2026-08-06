@@ -269,7 +269,7 @@ while ($row = $resG->fetch_assoc()) {
 }
 $stmtG->close();
 
-$current_page = basename(__FILE__);
+$current_page = preg_replace('/\.php$/', '', basename(__FILE__));
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -348,47 +348,44 @@ $current_page = basename(__FILE__);
   
   <!-- Sidebar -->
   <aside class="sidebar">
-    <div class="brand">🌱 ECOALI</div>
+    <div class="brand">ECOALI</div>
 
-    <div class="profile-card">
-      <div class="avatar">👨‍🌾</div>
+    <a href="editar_perfil" class="profile-card">
+      <div class="avatar"><?php echo strtoupper(substr($nombre_empresa ?? 'G', 0, 1)); ?></div>
       <div class="info">
         <h4><?php echo htmlspecialchars($nombre_empresa); ?></h4>
         <p>Granjero Proveedor</p>
       </div>
-    </div>
+    </a>
 
     <nav class="sidebar-menu">
-      <a href="dashboard_proveedor.php" class="menu-link <?php echo ($current_page === 'dashboard_proveedor.php') ? 'active' : ''; ?>">
-        <span>🚜</span> <span>Mi Resumen</span>
+      <a href="dashboard_proveedor" class="menu-link <?php echo ($current_page === 'dashboard_proveedor') ? 'active' : ''; ?>">
+        <span>Mi Resumen</span>
       </a>
-      <a href="produccion_proveedor.php" class="menu-link <?php echo ($current_page === 'produccion_proveedor.php') ? 'active' : ''; ?>">
-        <span>🥚</span> <span>Registrar Postura (Recolección)</span>
+      <a href="produccion_proveedor" class="menu-link <?php echo ($current_page === 'produccion_proveedor') ? 'active' : ''; ?>">
+        <span>Registrar Postura</span>
       </a>
-      <a href="lotes_proveedor.php" class="menu-link <?php echo ($current_page === 'lotes_proveedor.php') ? 'active' : ''; ?>">
-        <span>📦</span> <span>Mis Lotes de Huevos</span>
+      <a href="lotes_proveedor" class="menu-link <?php echo ($current_page === 'lotes_proveedor') ? 'active' : ''; ?>">
+        <span>Mis Lotes de Huevos</span>
       </a>
-      <a href="inventario_proveedor.php" class="menu-link <?php echo ($current_page === 'inventario_proveedor.php') ? 'active' : ''; ?>">
-        <span>🧺</span> <span>Mi Almacén (Stock)</span>
+      <a href="inventario_proveedor" class="menu-link <?php echo ($current_page === 'inventario_proveedor') ? 'active' : ''; ?>">
+        <span>Mi Almacén</span>
       </a>
-      <a href="entregas_proveedor.php" class="menu-link <?php echo ($current_page === 'entregas_proveedor.php') ? 'active' : ''; ?>">
-        <span>🚚</span> <span>Enviar al CEDIS (Entregas)</span>
+      <a href="entregas_proveedor" class="menu-link <?php echo ($current_page === 'entregas_proveedor') ? 'active' : ''; ?>">
+        <span>Enviar al CEDIS</span>
       </a>
-      <a href="trazabilidad_proveedor.php" class="menu-link <?php echo ($current_page === 'trazabilidad_proveedor.php') ? 'active' : ''; ?>">
-        <span>🔍</span> <span>Origen y Calidad</span>
+      <a href="trazabilidad_proveedor" class="menu-link <?php echo ($current_page === 'trazabilidad_proveedor') ? 'active' : ''; ?>">
+        <span>Origen y Calidad</span>
       </a>
-      <a href="reportes_proveedor.php" class="menu-link <?php echo ($current_page === 'reportes_proveedor.php') ? 'active' : ''; ?>">
-        <span>📊</span> <span>Mis Reportes</span>
-      </a>
-      <a href="editar_perfil.php" class="menu-link <?php echo ($current_page === 'editar_perfil.php') ? 'active' : ''; ?>">
-        <span>⚙️</span> <span>Mi Perfil y Granjas</span>
+      <a href="reportes_proveedor" class="menu-link <?php echo ($current_page === 'reportes_proveedor') ? 'active' : ''; ?>">
+        <span>Mis Reportes</span>
       </a>
     </nav>
 
     <div class="sidebar-footer">
-      <a href="logout.php" style="text-decoration:none;">
+      <a href="logout" style="text-decoration:none;">
         <button class="logout-btn">
-          <span>🚪</span> Salir (Cerrar Sesión)
+          <span>Cerrar Sesión</span>
         </button>
       </a>
     </div>
@@ -401,7 +398,7 @@ $current_page = basename(__FILE__);
         <h1 style="font-size: 26px; font-weight: 800; color: #0f172a; margin: 0;">Dashboard</h1>
       </div>
       <div style="display: flex; align-items: center; gap: 8px; color: #334155; font-weight: 600; font-size: 14px; background: white; padding: 8px 16px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;">
-        <span>📅</span> Últimos 15 días <span>⌄</span>
+        Últimos 15 días <span>⌄</span>
       </div>
     </header>
 
@@ -410,7 +407,6 @@ $current_page = basename(__FILE__);
       <!-- 1. Ganancia Estimada -->
       <div class="kpi-card">
         <div class="kpi-title">Ganancia estimada</div>
-        <div class="kpi-icon-wrapper icon-money">💲</div>
         <div class="kpi-value">$ <?php echo number_format($gananciaActual); ?></div>
         <div class="kpi-unit">MXN</div>
         <div class="kpi-trend <?php echo $tendenciaGanancia > 0 ? 'trend-up' : ($tendenciaGanancia < 0 ? 'trend-down' : 'trend-neutral'); ?>">
@@ -422,7 +418,6 @@ $current_page = basename(__FILE__);
       <!-- 2. Huevos Aptos para Consumo -->
       <div class="kpi-card">
         <div class="kpi-title">Huevos aptos para consumo</div>
-        <div class="kpi-icon-wrapper icon-egg">🥚</div>
         <div class="kpi-value"><?php echo number_format($huevosAptosActual); ?></div>
         <div class="kpi-unit">Huevos</div>
         <div class="kpi-trend <?php echo $tendenciaHuevosAptos > 0 ? 'trend-up' : ($tendenciaHuevosAptos < 0 ? 'trend-down' : 'trend-neutral'); ?>">
@@ -434,7 +429,6 @@ $current_page = basename(__FILE__);
       <!-- 3. Cajas Registradas -->
       <div class="kpi-card">
         <div class="kpi-title">Cajas registradas</div>
-        <div class="kpi-icon-wrapper" style="background: rgba(217, 119, 6, 0.1); color: #d97706;">📦</div>
         <div class="kpi-value"><?php echo number_format($cajasActual); ?></div>
         <div class="kpi-unit">Cajas</div>
         <div class="kpi-trend <?php echo $tendenciaCajas > 0 ? 'trend-up' : ($tendenciaCajas < 0 ? 'trend-down' : 'trend-neutral'); ?>">
@@ -446,7 +440,6 @@ $current_page = basename(__FILE__);
       <!-- 4. Conos Registrados -->
       <div class="kpi-card">
         <div class="kpi-title">Conos registrados</div>
-        <div class="kpi-icon-wrapper" style="background: rgba(14, 165, 233, 0.1); color: #0ea5e9;">🗼</div>
         <div class="kpi-value"><?php echo number_format($conosActual); ?></div>
         <div class="kpi-unit">Conos</div>
         <div class="kpi-trend <?php echo $tendenciaConos > 0 ? 'trend-up' : ($tendenciaConos < 0 ? 'trend-down' : 'trend-neutral'); ?>">
@@ -458,7 +451,6 @@ $current_page = basename(__FILE__);
       <!-- 5. Huevos Registrados -->
       <div class="kpi-card">
         <div class="kpi-title">Huevos registrados</div>
-        <div class="kpi-icon-wrapper icon-egg">🥚</div>
         <div class="kpi-value"><?php echo number_format($huevosTotalesActual); ?></div>
         <div class="kpi-unit">Huevos</div>
         <div class="kpi-trend <?php echo $tendenciaHuevosTotales > 0 ? 'trend-up' : ($tendenciaHuevosTotales < 0 ? 'trend-down' : 'trend-neutral'); ?>">
@@ -470,7 +462,6 @@ $current_page = basename(__FILE__);
       <!-- 6. Descuento por Alimento -->
       <div class="kpi-card">
         <div class="kpi-title">Descuento por alimento</div>
-        <div class="kpi-icon-wrapper icon-feed">🌽</div>
         <div class="kpi-value">$ <?php echo number_format($alimentoActual); ?></div>
         <div class="kpi-unit">MXN</div>
         <div class="kpi-trend <?php echo $tendenciaAlimento > 0 ? 'trend-up' : ($tendenciaAlimento < 0 ? 'trend-down' : 'trend-neutral'); ?>">
@@ -486,7 +477,6 @@ $current_page = basename(__FILE__);
       <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
         <!-- Item 1: Huevos Aptos -->
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 24px;">🥚</span>
           <div>
             <div style="font-size: 16px; font-weight: 800; color: #0f172a;"><?php echo number_format($huevosAptosActual); ?></div>
             <div style="font-size: 12px; color: #64748b; font-weight: 600;">Huevos aptos</div>
@@ -496,7 +486,6 @@ $current_page = basename(__FILE__);
         
         <!-- Item 2: Precio Promedio -->
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 24px;">💲</span>
           <div>
             <div style="font-size: 16px; font-weight: 800; color: #0f172a;">$ <?php echo number_format($precioPromedio, 2); ?></div>
             <div style="font-size: 12px; color: #64748b; font-weight: 600;">Precio promedio</div>
@@ -506,7 +495,6 @@ $current_page = basename(__FILE__);
         
         <!-- Item 3: Costo de Alimento -->
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 24px;">🌽</span>
           <div>
             <div style="font-size: 16px; font-weight: 800; color: #0f172a;">$ <?php echo number_format($alimentoActual); ?></div>
             <div style="font-size: 12px; color: #64748b; font-weight: 600;">Costo de alimento</div>
@@ -516,7 +504,6 @@ $current_page = basename(__FILE__);
         
         <!-- Item 4: Otros Costos -->
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 24px;">🚚</span>
           <div>
             <div style="font-size: 16px; font-weight: 800; color: #0f172a;">$ <?php echo number_format($otrosCostos, 2); ?></div>
             <div style="font-size: 12px; color: #64748b; font-weight: 600;">Otros costos</div>
@@ -526,7 +513,6 @@ $current_page = basename(__FILE__);
         
         <!-- Resultado: Ganancia Estimada -->
         <div style="display: flex; align-items: center; gap: 10px; background: #f0fdf4; padding: 10px 18px; border-radius: 12px; border: 1px solid #bbf7d0;">
-          <span style="font-size: 24px;">💲</span>
           <div>
             <div style="font-size: 18px; font-weight: 800; color: #166534;">$ <?php echo number_format($gananciaActual); ?></div>
             <div style="font-size: 12px; font-weight: 700; color: #15803d;">Ganancia estimada</div>
@@ -560,10 +546,10 @@ $current_page = basename(__FILE__);
       </div>
     </div>
 
-    <!-- Guía Rápida para el Granjero 🌾 -->
+    <!-- Guía Rápida para el Granjero -->
     <div class="card" style="padding: 24px; margin-bottom: 30px; background: linear-gradient(to right, #effeed, #fffaf7); border: 1px solid rgba(23,106,33,0.12);">
       <h3 style="margin-top: 0; margin-bottom: 8px; color: var(--secondary); display: flex; align-items: center; gap: 8px;">
-        <span>🌾</span> Guía Rápida para el Granjero
+        Guía Rápida para el Granjero
       </h3>
       <p style="font-size: 13.5px; color: var(--text-medium); margin-bottom: 20px;">Sigue estos 3 sencillos pasos para registrar y mandar tus huevos a la ciudad:</p>
       
@@ -573,7 +559,7 @@ $current_page = basename(__FILE__);
           <div style="background: rgba(255, 138, 0, 0.1); color: var(--primary); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 800; flex-shrink: 0;">1</div>
           <div>
             <h4 style="margin: 0 0 6px; color: var(--text-dark); font-size: 14px; font-weight: 800;">Registra lo Recolectado</h4>
-            <p style="margin: 0; font-size: 12.5px; color: var(--text-medium); line-height: 1.5;">Ve a <strong>Registrar Postura 🥚</strong> y anota los huevos obtenidos hoy y su granja.</p>
+            <p style="margin: 0; font-size: 12.5px; color: var(--text-medium); line-height: 1.5;">Ve a <strong>Registrar Postura</strong> y anota los huevos obtenidos hoy y su granja.</p>
           </div>
         </div>
         
@@ -582,7 +568,7 @@ $current_page = basename(__FILE__);
           <div style="background: rgba(23, 106, 33, 0.1); color: var(--secondary); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 800; flex-shrink: 0;">2</div>
           <div>
             <h4 style="margin: 0 0 6px; color: var(--text-dark); font-size: 14px; font-weight: 800;">Revisa tu Almacén</h4>
-            <p style="margin: 0; font-size: 12.5px; color: var(--text-medium); line-height: 1.5;">Mira en <strong>Mi Almacén (Stock) 🧺</strong> para ver todos tus paquetes listos y verificar sus fechas de vencimiento.</p>
+            <p style="margin: 0; font-size: 12.5px; color: var(--text-medium); line-height: 1.5;">Mira en <strong>Mi Almacén</strong> para ver todos tus paquetes listos y verificar sus fechas de vencimiento.</p>
           </div>
         </div>
         
@@ -591,7 +577,7 @@ $current_page = basename(__FILE__);
           <div style="background: rgba(255, 138, 0, 0.1); color: var(--primary); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 800; flex-shrink: 0;">3</div>
           <div>
             <h4 style="margin: 0 0 6px; color: var(--text-dark); font-size: 14px; font-weight: 800;">Envía a la Ciudad</h4>
-            <p style="margin: 0; font-size: 12.5px; color: var(--text-medium); line-height: 1.5;">Usa <strong>Enviar al CEDIS (Entregas) 🚚</strong> para programar el camión de recogida para tus lotes.</p>
+            <p style="margin: 0; font-size: 12.5px; color: var(--text-medium); line-height: 1.5;">Usa <strong>Enviar al CEDIS (Entregas)</strong> para programar el camión de recogida para tus lotes.</p>
           </div>
         </div>
       </div>
@@ -610,7 +596,7 @@ $current_page = basename(__FILE__);
     ?>
       <div class="card" style="border-left: 5px solid var(--primary); background: rgba(255, 138, 0, 0.02); padding: 24px;">
         <h3 style="margin-bottom: 15px; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
-          <span>⚠️</span> Alertas Críticas de Operación
+          Alertas Críticas de Operación
         </h3>
         <div style="display: flex; flex-direction: column; gap: 12px;">
           <!-- Alertas de Insumos -->
@@ -666,7 +652,7 @@ $current_page = basename(__FILE__);
                   <?php foreach ($lotesList as $l): ?>
                     <tr>
                       <td><strong><?php echo htmlspecialchars($l["codigo_lote"]); ?></strong></td>
-                      <td>🚜 <?php echo htmlspecialchars($l["granja_nombre"] ?? "N/A"); ?></td>
+                      <td><?php echo htmlspecialchars($l["granja_nombre"] ?? "N/A"); ?></td>
                       <td><?php echo number_format($l["cantidad"]); ?> ud</td>
                       <td><?php echo date("d/m/Y", strtotime($l["fecha_caducidad"])); ?></td>
                       <td><span class="badge-status <?php echo strtolower($l["estado"]); ?>"><?php echo htmlspecialchars($l["estado"]); ?></span></td>
@@ -703,9 +689,9 @@ $current_page = basename(__FILE__);
                   <?php foreach ($entregasList as $e): ?>
                     <tr>
                       <td>#ENT-<?php echo str_pad($e["id"], 3, "0", STR_PAD_LEFT); ?></td>
-                      <td>🏢 <?php echo htmlspecialchars($e["cedis_nombre"]); ?></td>
+                      <td><?php echo htmlspecialchars($e["cedis_nombre"]); ?></td>
                       <td><?php echo date("d/m/Y", strtotime($e["fecha_solicitud"])); ?></td>
-                      <td>🚚 <?php echo htmlspecialchars($e["repartidor_nombre"] ?? "Pendiente"); ?></td>
+                      <td><?php echo htmlspecialchars($e["repartidor_nombre"] ?? "Pendiente"); ?></td>
                       <td><span class="badge-status <?php echo strtolower($e["estado"]); ?>"><?php echo htmlspecialchars($e["estado"]); ?></span></td>
                     </tr>
                   <?php endforeach; ?>
@@ -729,7 +715,7 @@ $current_page = basename(__FILE__);
             <div style="display: flex; flex-direction: column; gap: 16px;">
               <?php foreach ($granjaResumen as $gr): ?>
                 <div class="farm-item">
-                  <div class="farm-icon">🚜</div>
+                  <div class="farm-icon"><?php echo strtoupper(substr($gr["granja_nombre"] ?? 'G', 0, 1)); ?></div>
                   <div style="flex: 1;">
                     <h4 style="color: var(--text-dark); font-size: 14px; font-weight: 700;"><?php echo htmlspecialchars($gr["granja_nombre"]); ?></h4>
                     <p style="font-size: 12px; color: var(--text-medium);">Código: <?php echo htmlspecialchars($gr["identificacion"]); ?></p>
@@ -754,23 +740,18 @@ $current_page = basename(__FILE__);
   <!-- Mobile Navigation -->
   <nav class="mobile-nav">
     <a href="dashboard_proveedor.php" class="mobile-nav-btn active">
-      <span>🚜</span>
       <span>Mi Resumen</span>
     </a>
     <a href="produccion_proveedor.php" class="mobile-nav-btn">
-      <span>🥚</span>
       <span>Postura</span>
     </a>
     <a href="inventario_proveedor.php" class="mobile-nav-btn">
-      <span>🧺</span>
       <span>Almacén</span>
     </a>
     <a href="entregas_proveedor.php" class="mobile-nav-btn">
-      <span>🚚</span>
       <span>Entregas</span>
     </a>
     <a href="editar_perfil.php" class="mobile-nav-btn">
-      <span>⚙️</span>
       <span>Perfil</span>
     </a>
   </nav>
@@ -793,16 +774,16 @@ $current_page = basename(__FILE__);
     
     <!-- Opciones / Preguntas frecuentes -->
     <div id="dona-ali-options" style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-      <button onclick="askDonaAli('postura')" style="text-align:left; background:#faf7f3; border:1px solid rgba(213,164,112,0.2); padding:10px 14px; border-radius:10px; font-size:12px; font-weight:800; color:var(--text-dark); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.background='#f0e8dd';" onmouseout="this.style.background='#faf7f3';">🥚 ¿Cómo registro recolección?</button>
-      <button onclick="askDonaAli('lotes')" style="text-align:left; background:#faf7f3; border:1px solid rgba(213,164,112,0.2); padding:10px 14px; border-radius:10px; font-size:12px; font-weight:800; color:var(--text-dark); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.background='#f0e8dd';" onmouseout="this.style.background='#faf7f3';">📦 ¿Qué es un lote?</button>
-      <button onclick="askDonaAli('envio')" style="text-align:left; background:#faf7f3; border:1px solid rgba(213,164,112,0.2); padding:10px 14px; border-radius:10px; font-size:12px; font-weight:800; color:var(--text-dark); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.background='#f0e8dd';" onmouseout="this.style.background='#faf7f3';">🚚 ¿Cómo envío a la ciudad?</button>
-      <button onclick="askDonaAli('insumos')" style="text-align:left; background:#faf7f3; border:1px solid rgba(213,164,112,0.2); padding:10px 14px; border-radius:10px; font-size:12px; font-weight:800; color:var(--text-dark); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.background='#f0e8dd';" onmouseout="this.style.background='#faf7f3';">🚜 ¿No me deja guardar postura?</button>
+      <button onclick="askDonaAli('postura')" style="text-align:left; background:#faf7f3; border:1px solid rgba(213,164,112,0.2); padding:10px 14px; border-radius:10px; font-size:12px; font-weight:800; color:var(--text-dark); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.background='#f0e8dd';" onmouseout="this.style.background='#faf7f3';">¿Cómo registro recolección?</button>
+      <button onclick="askDonaAli('lotes')" style="text-align:left; background:#faf7f3; border:1px solid rgba(213,164,112,0.2); padding:10px 14px; border-radius:10px; font-size:12px; font-weight:800; color:var(--text-dark); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.background='#f0e8dd';" onmouseout="this.style.background='#faf7f3';">¿Qué es un lote?</button>
+      <button onclick="askDonaAli('envio')" style="text-align:left; background:#faf7f3; border:1px solid rgba(213,164,112,0.2); padding:10px 14px; border-radius:10px; font-size:12px; font-weight:800; color:var(--text-dark); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.background='#f0e8dd';" onmouseout="this.style.background='#faf7f3';">¿Cómo envío a la ciudad?</button>
+      <button onclick="askDonaAli('insumos')" style="text-align:left; background:#faf7f3; border:1px solid rgba(213,164,112,0.2); padding:10px 14px; border-radius:10px; font-size:12px; font-weight:800; color:var(--text-dark); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.background='#f0e8dd';" onmouseout="this.style.background='#faf7f3';">¿No me deja guardar postura?</button>
     </div>
 
     <!-- Controles de Voz -->
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; border-top:1px solid rgba(213,164,112,0.1); padding-top:8px;">
-      <button id="dona-ali-speak-btn" onclick="readDonaResponse()" style="background:none; border:none; cursor:pointer; font-size:12px; font-weight:800; color:var(--text-medium);" title="Escuchar respuesta">🔊 Escuchar</button>
-      <button id="dona-ali-listen-btn" onclick="listenToUser()" style="background:none; border:none; cursor:pointer; font-size:12px; font-weight:800; color:#b02500;" title="Hablarle a Doña Ali">🎙️ Hablarle</button>
+      <button id="dona-ali-speak-btn" onclick="readDonaResponse()" style="background:none; border:none; cursor:pointer; font-size:12px; font-weight:800; color:var(--text-medium);" title="Escuchar respuesta">Escuchar</button>
+      <button id="dona-ali-listen-btn" onclick="listenToUser()" style="background:none; border:none; cursor:pointer; font-size:12px; font-weight:800; color:#b02500;" title="Hablarle a Doña Ali">Hablarle</button>
     </div>
   </div>
 

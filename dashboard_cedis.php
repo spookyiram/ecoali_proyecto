@@ -188,10 +188,10 @@ if ($stmtAlertas) {
             --transition-fast: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        body {
-            background-color: var(--bg-dark-mode);
+        html, body {
+            background-color: #121310 !important;
             background-image: radial-gradient(circle at 10% 20%, rgba(255,138,0,0.05) 0%, transparent 40%),
-                              radial-gradient(circle at 90% 80%, rgba(23,106,33,0.05) 0%, transparent 45%);
+                              radial-gradient(circle at 90% 80%, rgba(23,106,33,0.05) 0%, transparent 45%) !important;
             color: var(--text-light);
             font-family: 'Manrope', sans-serif;
             min-height: 100vh;
@@ -561,7 +561,7 @@ if ($stmtAlertas) {
     <!-- Sidebar Desktop -->
     <aside class="sidebar">
         <div class="brand">
-            <span>🥚</span> ECOALI CEDIS
+            ECOALI CEDIS
         </div>
         
         <div class="profile-card">
@@ -573,13 +573,13 @@ if ($stmtAlertas) {
         </div>
         
         <nav class="nav-links">
-            <a href="dashboard_cedis.php" class="active">📊 Panel General</a>
-            <a href="recepcion_cedis.php">🚚 Recepción Envíos</a>
-            <a href="preparacion_cedis.php">📦 Preparar Pedidos</a>
-            <a href="inventario_cedis.php">🥚 Inventario & Mermas</a>
+            <a href="dashboard_cedis.php" class="active">Panel General</a>
+            <a href="recepcion_cedis.php">Recepción Envíos</a>
+            <a href="preparacion_cedis.php">Preparar Pedidos</a>
+            <a href="inventario_cedis.php">Inventario & Mermas</a>
         </nav>
         
-        <a href="logout.php" class="logout-link">🚪 Cerrar Sesión</a>
+        <a href="logout.php" class="logout-link">Cerrar Sesión</a>
     </aside>
 
     <!-- Main Content -->
@@ -590,30 +590,26 @@ if ($stmtAlertas) {
                 <p style="color: var(--text-muted); margin: 5px 0 0 0;">Panel de control y despacho logístico.</p>
             </div>
             <div class="cedis-badge">
-                📍 <?php echo htmlspecialchars($cedis_nombre); ?>
+                <?php echo htmlspecialchars($cedis_nombre); ?>
             </div>
         </header>
 
         <!-- Metrics Grid -->
         <section class="metrics-grid">
             <div class="metric-card">
-                <div class="icon" style="color: #ff8a00;">🥚</div>
-                <div class="value"><?php echo number_format($stockTotal); ?></div>
+                <div class="value" style="color: #ff8a00; font-size: 36px;"><?php echo number_format($stockTotal); ?></div>
                 <div class="label">Stock Huevos (Unds)</div>
             </div>
             <div class="metric-card">
-                <div class="icon" style="color: #39e55d;">🚚</div>
-                <div class="value"><?php echo $enviosPendientes; ?></div>
+                <div class="value" style="color: #39e55d; font-size: 36px;"><?php echo $enviosPendientes; ?></div>
                 <div class="label">Envíos Pendientes</div>
             </div>
             <div class="metric-card">
-                <div class="icon" style="color: #0096ff;">📦</div>
-                <div class="value"><?php echo $pedidosPendientes; ?></div>
+                <div class="value" style="color: #0096ff; font-size: 36px;"><?php echo $pedidosPendientes; ?></div>
                 <div class="label">Pedidos por Preparar</div>
             </div>
             <div class="metric-card">
-                <div class="icon" style="color: #ff4a4a;">⚠️</div>
-                <div class="value"><?php echo number_format($mermasTotal); ?></div>
+                <div class="value" style="color: #ff4a4a; font-size: 36px;"><?php echo number_format($mermasTotal); ?></div>
                 <div class="label">Mermas de Almacén</div>
             </div>
         </section>
@@ -621,7 +617,7 @@ if ($stmtAlertas) {
         <!-- Alertas de Stock Mínimo -->
         <section class="section-card" style="margin-bottom: 40px; border-color: <?php echo count($alertasStock) > 0 ? 'rgba(255, 74, 74, 0.3)' : 'rgba(57, 229, 93, 0.2)'; ?>;">
             <h2 style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
-                <span>⚠️ Alertas de Stock Crítico</span>
+                <span>Alertas de Stock Crítico</span>
                 <span style="font-size: 11px; font-weight: 800; background: <?php echo count($alertasStock) > 0 ? 'rgba(255, 74, 74, 0.15)' : 'rgba(57, 229, 93, 0.15)'; ?>; color: <?php echo count($alertasStock) > 0 ? '#ff4a4a' : '#39e55d'; ?>; padding: 4px 10px; border-radius: 20px; text-transform: uppercase;">
                     <?php echo count($alertasStock); ?> alertas activas
                 </span>

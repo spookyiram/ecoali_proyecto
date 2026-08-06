@@ -102,47 +102,43 @@ $current_page = basename(__FILE__);
   
   <!-- Sidebar -->
   <aside class="sidebar">
-    <div class="brand">🌱 ECOALI</div>
+    <div class="brand">ECOALI</div>
 
-    <div class="profile-card">
-      <div class="avatar">👨‍🌾</div>
+    <a href="editar_perfil.php" class="profile-card">
+      <div class="avatar"><?php echo strtoupper(substr($nombre_empresa ?? 'G', 0, 1)); ?></div>
       <div class="info">
         <h4><?php echo htmlspecialchars($nombre_empresa); ?></h4>
         <p>Granjero Proveedor</p>
       </div>
-    </div>
+    </a>
 
     <nav class="sidebar-menu">
       <a href="dashboard_proveedor.php" class="menu-link <?php echo ($current_page === 'dashboard_proveedor.php') ? 'active' : ''; ?>">
-        <span>🚜</span> <span>Mi Resumen</span>
-      </a>
-      <a href="produccion_proveedor.php" class="menu-link <?php echo ($current_page === 'produccion_proveedor.php') ? 'active' : ''; ?>">
-        <span>🥚</span> <span>Registrar Postura (Recolección)</span>
+        <span>Mi Resumen</span>
+      </a>      <a href="produccion_proveedor.php" class="menu-link <?php echo ($current_page === 'produccion_proveedor.php') ? 'active' : ''; ?>">
+        <span>Registrar Postura</span>
       </a>
       <a href="lotes_proveedor.php" class="menu-link <?php echo ($current_page === 'lotes_proveedor.php') ? 'active' : ''; ?>">
-        <span>📦</span> <span>Mis Lotes de Huevos</span>
+        <span>Mis Lotes de Huevos</span>
       </a>
       <a href="inventario_proveedor.php" class="menu-link <?php echo ($current_page === 'inventario_proveedor.php') ? 'active' : ''; ?>">
-        <span>🧺</span> <span>Mi Almacén (Stock)</span>
+        <span>Mi Almacén</span>
       </a>
       <a href="entregas_proveedor.php" class="menu-link <?php echo ($current_page === 'entregas_proveedor.php') ? 'active' : ''; ?>">
-        <span>🚚</span> <span>Enviar al CEDIS (Entregas)</span>
+        <span>Enviar al CEDIS</span>
       </a>
       <a href="trazabilidad_proveedor.php" class="menu-link <?php echo ($current_page === 'trazabilidad_proveedor.php') ? 'active' : ''; ?>">
-        <span>🔍</span> <span>Origen y Calidad</span>
+        <span>Origen y Calidad</span>
       </a>
       <a href="reportes_proveedor.php" class="menu-link <?php echo ($current_page === 'reportes_proveedor.php') ? 'active' : ''; ?>">
-        <span>📊</span> <span>Mis Reportes</span>
-      </a>
-      <a href="editar_perfil.php" class="menu-link <?php echo ($current_page === 'editar_perfil.php') ? 'active' : ''; ?>">
-        <span>⚙️</span> <span>Mi Perfil y Granjas</span>
+        <span>Mis Reportes</span>
       </a>
     </nav>
 
     <div class="sidebar-footer">
       <a href="logout.php" style="text-decoration:none;">
         <button class="logout-btn">
-          <span>🚪</span> Salir (Cerrar Sesión)
+          <span>Cerrar Sesión</span>
         </button>
       </a>
     </div>

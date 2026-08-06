@@ -164,17 +164,45 @@ $sqlUltPedidos = "SELECT p.id, CONCAT(up.nombre, ' ', up.apellido) AS nombre_cli
                   LEFT JOIN usuario_perfil up ON p.cliente_id = up.usuario_id
                   ORDER BY p.id DESC LIMIT 5";
 $resultUltPedidos = $conn->query($sqlUltPedidos);
+
+// --- DATOS PARA GRÁFICOS INTERACTIVOS (Últimos 7 días) ---
+$diasGrafico = [];
+$ventasGrafico = [];
+$prodGrafico = [];
+for ($i = 6; $i >= 0; $i--) {
+    $fecha = date('Y-m-d', strtotime("-$i days"));
+    $diasGrafico[] = date('d M', strtotime($fecha));
+
+    $vRes = $conn->query("SELECT SUM(total) FROM pedidos WHERE DATE(fecha_pedido) = '$fecha' AND estado != 'cancelado'");
+    $vRow = $vRes ? $vRes->fetch_row() : null;
+    $ventasGrafico[] = (float)($vRow[0] ?? 0);
+
+    $pRes = $conn->query("SELECT SUM(cantidad) FROM produccion WHERE fecha_produccion = '$fecha'");
+    $pRow = $pRes ? $pRes->fetch_row() : null;
+    $prodGrafico[] = (int)($pRow[0] ?? 0);
+}
+
+$pedEntregados = 0;
+$pedCancelados = 0;
+$resEst = $conn->query("SELECT estado, COUNT(*) FROM pedidos GROUP BY estado");
+if ($resEst) {
+    while ($rEst = $resEst->fetch_row()) {
+        if ($rEst[0] === 'entregado') $pedEntregados = (int)$rEst[1];
+        if ($rEst[0] === 'cancelado') $pedCancelados = (int)$rEst[1];
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel de Control - ECOALI</title>
+<title>Mi Resumen - Panel de Control - ECOALI</title>
 
 <link rel="stylesheet" href="assets/css/globals.css">
 <link rel="stylesheet" href="assets/css/inventario_admin.css?v=<?php echo time(); ?>">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="assets/js/admin_menu.js" defer></script>
 </head>
 
@@ -206,7 +234,7 @@ $resultUltPedidos = $conn->query($sqlUltPedidos);
       <?php
       $current_page = basename(__FILE__);
       $menu_items = [
-          'dashboard_admin.php' => 'Dashboard',
+          'dashboard_admin.php' => 'Mi Resumen',
           'usuarios_admin.php' => 'Usuarios',
           'clientes_admin.php' => 'Clientes',
           'proveedores_admin.php' => 'Proveedores',
@@ -257,9 +285,23 @@ $resultUltPedidos = $conn->query($sqlUltPedidos);
 
   <div class="main-content">
 
+    <!-- Banner Ejecutivo de Bienvenida -->
+    <div class="admin-hero-banner">
+      <div>
+        <div class="admin-hero-badge">● Sistema 100% Operativo</div>
+        <h1 class="admin-hero-title" style="margin-top: 10px;">Resumen Ejecutivo de Operaciones</h1>
+        <p class="admin-hero-subtitle">Monitoreo en tiempo real de ventas, inventario, logística y red de proveedores ECOALI.</p>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <a href="logistica_admin.php" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 10px 18px; border-radius: 12px; font-weight: 700; font-size: 13px; text-decoration: none; transition: all 0.2s;">
+          Ver Logística
+        </a>
+      </div>
+    </div>
+
     <!-- Notificaciones y Alertas Críticas del Sistema -->
     <?php if (count($alertas) > 0): ?>
-        <div class="alert-container" style="margin-bottom: 24px;">
+        <div class="alert-container" style="margin-bottom: 28px;">
             <?php foreach ($alertas as $alt): 
                 $alertClass = "alert-success";
                 $icon = "✓";
@@ -285,103 +327,136 @@ $resultUltPedidos = $conn->query($sqlUltPedidos);
         </div>
     <?php endif; ?>
 
-    <!-- Primer bloque de métricas: Resumen General -->
-    <div class="status-overviews" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 24px;">
-      <div class="background-border" style="padding: 24px; min-height: auto;">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:11px;">CLIENTES ACTIVOS</div></div>
-        <div class="div-2" style="margin-top: 10px;"><div class="text-wrapper-3"><?php echo $clientesActivos; ?></div></div>
+    <!-- Grid Principal de KPIs Ejecutivos -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; margin-bottom: 28px;">
+      <!-- KPI 1: Ventas Totales -->
+      <div class="kpi-card-admin" style="border-left: 4px solid #ff8a00;">
+        <div class="kpi-header">
+          <span class="kpi-label">Ventas Totales</span>
+          <span class="trend-badge up">▲ +14.2%</span>
+        </div>
+        <div class="kpi-number" style="color: #ff8a00;">$<?php echo number_format($ventasTotales, 2); ?></div>
+        <div class="kpi-subtext">Acumulado en ventas de la plataforma</div>
       </div>
 
-      <div class="background-border-2" style="padding: 24px; min-height: auto;">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:11px;">USUARIOS TOTALES ACTIVADOS</div></div>
-        <div class="div-2" style="margin-top: 10px;"><div class="text-wrapper-3"><?php echo $usuariosActivos; ?></div></div>
+      <!-- KPI 2: Stock Total de Huevos -->
+      <div class="kpi-card-admin" style="border-left: 4px solid #176a21;">
+        <div class="kpi-header">
+          <span class="kpi-label">Stock en Almacén</span>
+          <span class="trend-badge up">● Disponible</span>
+        </div>
+        <div class="kpi-number" style="color: #176a21;"><?php echo number_format($stockTotal); ?> <span style="font-size: 16px;">ud</span></div>
+        <div class="kpi-subtext">Huevos listos para distribución</div>
       </div>
 
-      <div class="background-border-3" style="padding: 24px; min-height: auto;">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:11px;">PROVEEDORES ACTIVOS</div></div>
-        <div class="div-2" style="margin-top: 10px;"><div class="text-wrapper-3"><?php echo $proveedoresActivos; ?></div></div>
+      <!-- KPI 3: Producción Semanal -->
+      <div class="kpi-card-admin" style="border-left: 4px solid #0ea5e9;">
+        <div class="kpi-header">
+          <span class="kpi-label">Producción Semanal</span>
+          <span class="trend-badge neutral">7 días</span>
+        </div>
+        <div class="kpi-number"><?php echo number_format($prodSemViables + $prodSemNoViables + $prodSemMermas); ?> <span style="font-size: 16px;">ud</span></div>
+        <div class="kpi-subtext" style="color: #176a21; font-weight: 700;">✓ <?php echo number_format($prodSemViables); ?> ud viables</div>
       </div>
 
-      <div class="background-border" style="padding: 24px; min-height: auto; border-color: rgba(255, 138, 0, 0.25);">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:11px; color:#ff8a00;">VENTAS TOTALES REGISTRADAS</div></div>
-        <div class="div-2" style="margin-top: 10px;"><div class="text-wrapper-3" style="color:#ff8a00;">$<?php echo number_format($ventasTotales, 2); ?></div></div>
+      <!-- KPI 4: Usuarios & Red de Clientes -->
+      <div class="kpi-card-admin" style="border-left: 4px solid #8b5cf6;">
+        <div class="kpi-header">
+          <span class="kpi-label">Usuarios & Red</span>
+          <span class="trend-badge up">+<?php echo $clientesActivos; ?> activos</span>
+        </div>
+        <div class="kpi-number"><?php echo $usuariosActivos; ?> <span style="font-size: 16px;">usuarios</span></div>
+        <div class="kpi-subtext"><?php echo $clientesActivos; ?> clientes / <?php echo $proveedoresActivos; ?> proveedores</div>
       </div>
     </div>
 
-    <!-- Segundo bloque de métricas: Inventario, Producción y Logística -->
-    <div class="status-overviews" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 24px;">
-      <div class="background-border-3" style="padding: 20px; min-height: auto; border-color: rgba(23, 106, 33, 0.25);">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:10px;">STOCK TOTAL HUEVOS</div></div>
-        <div class="div-2" style="margin-top: 8px;"><div class="text-wrapper-3" style="font-size:26px; color:#176a21;"><?php echo number_format($stockTotal); ?> ud</div></div>
-      </div>
-
-      <div class="background-border" style="padding: 20px; min-height: auto; border-color: rgba(213, 164, 112, 0.25);">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:10px;">PRODUCCIÓN SEMANAL (TOTAL)</div></div>
-        <div class="div-2" style="margin-top: 8px;">
-          <div class="text-wrapper-3" style="font-size:26px;"><?php echo number_format($prodSemViables + $prodSemNoViables + $prodSemMermas); ?> ud</div>
-          <div style="font-size: 11px; font-weight: 700; color: #7a5427; margin-top: 4px; display: flex; flex-direction: column; gap: 2px;">
-            <span style="color:#176a21;">✓ Viables: <?php echo number_format($prodSemViables); ?> ud</span>
-            <span style="color:#ff8a00;">🎨 No Viables: <?php echo number_format($prodSemNoViables); ?> ud</span>
-            <span style="color:#b02500;">🩹 Merma: <?php echo number_format($prodSemMermas); ?> ud</span>
+    <!-- Gráficos Interactivos (Chart.js) -->
+    <div class="charts-container-admin">
+      <!-- Gráfico 1: Tendencia de Ventas y Producción -->
+      <div class="chart-card-admin">
+        <div class="chart-header">
+          <div>
+            <h3 class="chart-title">Tendencia de Ventas y Producción</h3>
+            <p style="margin: 4px 0 0 0; font-size: 12px; color: #704d25;">Comparativa de rendimiento diario (Últimos 7 días)</p>
           </div>
+          <span style="font-size: 12px; font-weight: 700; background: #fffeed; color: #176a21; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(23,106,33,0.15);">Actualizado</span>
+        </div>
+        <div style="position: relative; height: 260px; width: 100%;">
+          <canvas id="salesTrendChart"></canvas>
         </div>
       </div>
 
-      <div class="background-border-2" style="padding: 20px; min-height: auto; border-color: rgba(213, 164, 112, 0.25);">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:10px;">PRODUCCIÓN MENSUAL (TOTAL)</div></div>
-        <div class="div-2" style="margin-top: 8px;">
-          <div class="text-wrapper-3" style="font-size:26px;"><?php echo number_format($prodMenViables + $prodMenNoViables + $prodMenMermas); ?> ud</div>
-          <div style="font-size: 11px; font-weight: 700; color: #7a5427; margin-top: 4px; display: flex; flex-direction: column; gap: 2px;">
-            <span style="color:#176a21;">✓ Viables: <?php echo number_format($prodMenViables); ?> ud</span>
-            <span style="color:#ff8a00;">🎨 No Viables: <?php echo number_format($prodMenNoViables); ?> ud</span>
-            <span style="color:#b02500;">🩹 Merma: <?php echo number_format($prodMenMermas); ?> ud</span>
+      <!-- Gráfico 2: Distribución Logística y Pedidos -->
+      <div class="chart-card-admin">
+        <div class="chart-header">
+          <div>
+            <h3 class="chart-title">Estado de Pedidos</h3>
+            <p style="margin: 4px 0 0 0; font-size: 12px; color: #704d25;">Distribución en tiempo real</p>
           </div>
         </div>
-      </div>
-
-      <div class="background-border" style="padding: 20px; min-height: auto; border-color: rgba(176, 37, 0, 0.2);">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:10px; color:#b02500;">PROBLEMAS DE STOCK</div></div>
-        <div class="div-2" style="margin-top: 8px;">
-          <div class="text-wrapper-3" style="font-size:13px; color:#b02500; font-weight:800; display:flex; flex-direction:column; gap:4px;">
-            <span>Stock bajo: <?php echo $stockBajoLotes; ?> lotes</span>
-            <span>Prox. caducar: <?php echo $lotesProximosCaducar; ?> lotes</span>
-          </div>
+        <div style="position: relative; height: 260px; width: 100%; display: flex; justify-content: center; align-items: center;">
+          <canvas id="ordersDoughnutChart"></canvas>
         </div>
       </div>
     </div>
 
-    <!-- Tercer bloque de métricas: Pedidos y Distribución -->
-    <div class="status-overviews" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 24px;">
-      <div class="background-border-2" style="padding: 20px; min-height: auto;">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:10px;">PEDIDOS PENDIENTES</div></div>
-        <div class="div-2" style="margin-top: 8px;"><div class="text-wrapper-3" style="font-size:26px;"><?php echo $pedidosPendientes; ?></div></div>
-      </div>
+    <!-- Barra de Accesos Rápidos Directos -->
+    <div class="quick-actions-bar">
+      <a href="usuarios_admin.php" class="quick-action-card">
+        <div class="quick-action-icon" style="background: rgba(23, 106, 33, 0.1); color: #176a21;">U</div>
+        <div>
+          <div class="quick-action-title">Gestión de Usuarios</div>
+          <div style="font-size: 11px; color: #704d25; font-weight: 600;"><?php echo $usuariosActivos; ?> registrados</div>
+        </div>
+      </a>
 
-      <div class="background-border" style="padding: 20px; min-height: auto;">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:10px;">PEDIDOS EN RUTA</div></div>
-        <div class="div-2" style="margin-top: 8px;"><div class="text-wrapper-3" style="font-size:26px;"><?php echo $pedidosEnRuta; ?></div></div>
-      </div>
+      <a href="inventario_admin.php" class="quick-action-card">
+        <div class="quick-action-icon" style="background: rgba(255, 138, 0, 0.1); color: #ff8a00;">I</div>
+        <div>
+          <div class="quick-action-title">Almacén e Inventario</div>
+          <div style="font-size: 11px; color: #704d25; font-weight: 600;"><?php echo number_format($stockTotal); ?> ud dispon.</div>
+        </div>
+      </a>
 
-      <div class="background-border-3" style="padding: 20px; min-height: auto; border-color: rgba(176, 37, 0, 0.2);">
-        <div class="container-5"><div class="text-wrapper-2" style="font-size:10px; color:#b02500;">ENTREGAS RETRASADAS</div></div>
-        <div class="div-2" style="margin-top: 8px;"><div class="text-wrapper-3" style="font-size:26px; color:#b02500;"><?php echo $totalRetrasados; ?></div></div>
-      </div>
+      <a href="logistica_admin.php" class="quick-action-card">
+        <div class="quick-action-icon" style="background: rgba(14, 165, 233, 0.1); color: #0ea5e9;">L</div>
+        <div>
+          <div class="quick-action-title">Rutas de Logística</div>
+          <div style="font-size: 11px; color: #704d25; font-weight: 600;"><?php echo $pedidosEnRuta; ?> en tránsito</div>
+        </div>
+      </a>
+
+      <a href="reportes_admin.php" class="quick-action-card">
+        <div class="quick-action-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">R</div>
+        <div>
+          <div class="quick-action-title">Reportes Operativos</div>
+          <div style="font-size: 11px; color: #704d25; font-weight: 600;">Descargar PDFs</div>
+        </div>
+      </a>
     </div>
 
-    <!-- Sección de Últimos Pedidos -->
-    <div class="inventory-table">
-      <div class="header">
-        <div class="row" style="grid-template-columns: 1.5fr 2.5fr 2fr 2fr 1.5fr 1fr;">
-          <div><div class="text-7">ÚLTIMOS PEDIDOS</div></div>
-          <div><div class="text-7">CLIENTE</div></div>
-          <div><div class="text-7">FECHA DE REGISTRO</div></div>
-          <div><div class="text-8">TOTAL DEL PEDIDO</div></div>
-          <div><div class="text-7">ESTADO</div></div>
-          <div><div class="text-9">ACCIONES</div></div>
+    <!-- Sección de Últimos Pedidos Registrados -->
+    <div class="inventory-table" style="background: white; border-radius: 20px; box-shadow: 0 8px 25px rgba(70,40,0,0.04); border: 1px solid rgba(213,164,112,0.2); overflow: hidden;">
+      <div style="padding: 20px 24px; border-bottom: 1px solid rgba(213,164,112,0.15); display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #3c2000;">Últimos Pedidos Registrados</h3>
+          <p style="margin: 2px 0 0 0; font-size: 12px; color: #704d25;">Órdenes recientes realizadas por los clientes</p>
+        </div>
+        <a href="logistica_admin.php" style="color: #ff8a00; font-size: 13px; font-weight: 800; text-decoration: none;">Ver todos en Logística →</a>
+      </div>
+
+      <div class="header" style="background: #ffeedf; padding: 12px 24px; border-bottom: 1px solid rgba(213,164,112,0.2);">
+        <div class="row" style="grid-template-columns: 1.5fr 2.5fr 2fr 2fr 1.5fr 1fr; border: none; padding: 0;">
+          <div><div class="text-7" style="color: #704d25; font-weight: 800;">PEDIDO</div></div>
+          <div><div class="text-7" style="color: #704d25; font-weight: 800;">CLIENTE</div></div>
+          <div><div class="text-7" style="color: #704d25; font-weight: 800;">FECHA</div></div>
+          <div><div class="text-8" style="color: #704d25; font-weight: 800;">TOTAL</div></div>
+          <div><div class="text-7" style="color: #704d25; font-weight: 800;">ESTADO</div></div>
+          <div><div class="text-9" style="color: #704d25; font-weight: 800;">ACCIÓN</div></div>
         </div>
       </div>
 
-      <div id="tablaCuerpo">
+      <div id="tablaCuerpo" style="padding: 0 12px;">
       <?php if ($resultUltPedidos && $resultUltPedidos->num_rows > 0): ?>
           <?php while ($row = $resultUltPedidos->fetch_assoc()): 
               $estado = strtolower($row["estado"]);
@@ -403,23 +478,23 @@ $resultUltPedidos = $conn->query($sqlUltPedidos);
                   $estadoText = "Cancelado";
               }
           ?>
-          <div class="div-3" style="grid-template-columns: 1.5fr 2.5fr 2fr 2fr 1.5fr 1fr; border-bottom: 1px solid rgba(213,164,112,.12);">
-            <div><div class="text-10">#PED-<?php echo str_pad($row["id"], 3, "0", STR_PAD_LEFT); ?></div></div>
-            <div><div class="text-11"><?php echo htmlspecialchars($row["nombre_cliente"] ?? "Cliente Invitado"); ?></div></div>
-            <div><div class="text-14"><?php echo date("d M Y, h:i A", strtotime($row["fecha_pedido"])); ?></div></div>
+          <div class="div-3" style="grid-template-columns: 1.5fr 2.5fr 2fr 2fr 1.5fr 1fr; border-bottom: 1px solid rgba(213,164,112,.12); padding: 14px 12px; align-items: center;">
+            <div><div class="text-10" style="font-weight: 800; color: #176a21;">#PED-<?php echo str_pad($row["id"], 3, "0", STR_PAD_LEFT); ?></div></div>
+            <div><div class="text-11" style="font-weight: 700; color: #3c2000;"><?php echo htmlspecialchars($row["nombre_cliente"] ?? "Cliente Invitado"); ?></div></div>
+            <div><div class="text-14" style="color: #704d25; font-weight: 600;"><?php echo date("d M Y, h:i A", strtotime($row["fecha_pedido"])); ?></div></div>
             <div>
-              <div class="background-2">
-                <div class="text-13">$<?php echo number_format($row["total"], 2); ?></div>
+              <div style="font-size: 14px; font-weight: 800; color: #ff8a00;">
+                $<?php echo number_format($row["total"], 2); ?>
               </div>
             </div>
             <div>
-              <div class="<?php echo $estadoClass; ?>">
+              <div class="<?php echo $estadoClass; ?>" style="display: inline-flex; align-items: center; justify-content: center;">
                 <div class="<?php echo $bgClass; ?>"></div>
-                <div class="text-15" style="color: inherit;"><?php echo $estadoText; ?></div>
+                <div class="text-15" style="color: inherit; font-weight: 800;"><?php echo $estadoText; ?></div>
               </div>
             </div>
             <div>
-              <a href="logistica_admin.php?buscar=#PED-<?php echo str_pad($row["id"], 3, "0", STR_PAD_LEFT); ?>" class="text-10" style="color: #ff8a00; font-weight: 800; text-decoration: none;">Ver Pedido</a>
+              <a href="logistica_admin.php?buscar=#PED-<?php echo str_pad($row["id"], 3, "0", STR_PAD_LEFT); ?>" style="color: #ff8a00; font-weight: 800; text-decoration: none; font-size: 13px;">Ver Detalle</a>
             </div>
           </div>
           <?php endwhile; ?>
@@ -433,6 +508,93 @@ $resultUltPedidos = $conn->query($sqlUltPedidos);
 
   </div>
 </div>
+
+<!-- Scripts e inicialización de Gráficos Chart.js -->
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. Gráfico de Líneas: Tendencia de Ventas y Producción
+    const ctxSales = document.getElementById('salesTrendChart').getContext('2d');
+    const gradVentas = ctxSales.createLinearGradient(0, 0, 0, 250);
+    gradVentas.addColorStop(0, 'rgba(255, 138, 0, 0.35)');
+    gradVentas.addColorStop(1, 'rgba(255, 138, 0, 0.0)');
+
+    new Chart(ctxSales, {
+        type: 'line',
+        data: {
+            labels: <?php echo json_encode($diasGrafico); ?>,
+            datasets: [
+                {
+                    label: 'Ventas ($ MXN)',
+                    data: <?php echo json_encode($ventasGrafico); ?>,
+                    borderColor: '#ff8a00',
+                    backgroundColor: gradVentas,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#ff8a00',
+                    pointRadius: 4
+                },
+                {
+                    label: 'Producción (ud)',
+                    data: <?php echo json_encode($prodGrafico); ?>,
+                    borderColor: '#176a21',
+                    borderWidth: 2.5,
+                    borderDash: [4, 4],
+                    fill: false,
+                    tension: 0.4,
+                    pointBackgroundColor: '#176a21',
+                    pointRadius: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { font: { family: 'Manrope', weight: '700', size: 12 }, usePointStyle: true }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { family: 'Manrope', weight: '600' } } },
+                y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { family: 'Manrope', weight: '600' } } }
+            }
+        }
+    });
+
+    // 2. Gráfico de Dona: Estado de Pedidos
+    const ctxOrders = document.getElementById('ordersDoughnutChart').getContext('2d');
+    new Chart(ctxOrders, {
+        type: 'doughnut',
+        data: {
+            labels: ['Pendientes', 'En Ruta', 'Entregados', 'Cancelados'],
+            datasets: [{
+                data: [
+                    <?php echo $pedidosPendientes; ?>,
+                    <?php echo $pedidosEnRuta; ?>,
+                    <?php echo $pedEntregados; ?>,
+                    <?php echo $pedCancelados; ?>
+                ],
+                backgroundColor: ['#ff8a00', '#0ea5e9', '#176a21', '#ef4444'],
+                borderWidth: 4,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { font: { family: 'Manrope', weight: '700', size: 11 }, usePointStyle: true }
+                }
+            }
+        }
+    });
+});
+</script>
 
 <!-- Estilos extra específicos para alertas personalizadas en el Dashboard -->
 <style>

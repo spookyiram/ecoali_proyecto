@@ -95,7 +95,7 @@ $countLotes = $resultLotes ? $resultLotes->num_rows : 0;
         <div class="avatar"></div>
         <div class="div-4">
           <div class="div-2"><div class="text-28"><?php echo htmlspecialchars($nombre); ?></div></div>
-          <div class="div-2"><div class="text-29">Gestión Pro</div></div>
+          <div class="div-2"><div class="text-29">Administrador</div></div>
         </div>
       </div>
     </div>
@@ -104,7 +104,7 @@ $countLotes = $resultLotes ? $resultLotes->num_rows : 0;
       <?php
       $current_page = basename(__FILE__);
       $menu_items = [
-          'dashboard_admin.php' => 'Dashboard',
+          'dashboard_admin.php' => 'Mi Resumen',
           'usuarios_admin.php' => 'Usuarios',
           'clientes_admin.php' => 'Clientes',
           'proveedores_admin.php' => 'Proveedores',

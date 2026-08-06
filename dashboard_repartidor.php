@@ -185,13 +185,16 @@ while ($row = $resHist->fetch_assoc()) {
     .sidebar .profile-card .avatar {
       width: 44px;
       height: 44px;
+      flex-shrink: 0;
       background: var(--primary);
       color: white;
       border-radius: 50%;
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-weight: 800;
-      font-size: 18px;
+      font-size: 17px;
+      line-height: 1;
       box-shadow: 0 8px 16px rgba(255, 138, 0, 0.25);
     }
 
@@ -1171,7 +1174,7 @@ while ($row = $resHist->fetch_assoc()) {
 
   <!-- Sidebar (Desktop) -->
   <aside class="sidebar">
-    <div class="brand">🌱 ECOALI</div>
+    <div class="brand">ECOALI</div>
 
     <div class="profile-card">
       <div class="avatar"><?php echo strtoupper(substr($nombre, 0, 1)); ?></div>
@@ -1183,23 +1186,23 @@ while ($row = $resHist->fetch_assoc()) {
 
     <nav class="sidebar-menu">
       <button class="menu-btn active" onclick="switchTab('dashboard', this)">
-        <span>▦</span> <span>Dashboard</span>
+        <span>Mi Resumen</span>
       </button>
       <button class="menu-btn" onclick="switchTab('hoja-ruta', this)">
-        <span>🔀</span> <span>Ruta Óptima</span>
+        <span>Ruta Óptima</span>
       </button>
       <button class="menu-btn" onclick="switchTab('historial', this)">
-        <span>▤</span> <span>Historial Envíos</span>
+        <span>Historial Envíos</span>
       </button>
       <button class="menu-btn" onclick="switchTab('perfil', this)">
-        <span>♙</span> <span>Mi Perfil</span>
+        <span>Mi Perfil</span>
       </button>
     </nav>
 
     <div class="sidebar-footer">
       <a href="logout.php" style="text-decoration:none;">
         <button class="logout-btn">
-          <span>⤶</span> Salir
+          <span>Cerrar Sesión</span>
         </button>
       </a>
     </div>
@@ -1477,19 +1480,15 @@ while ($row = $resHist->fetch_assoc()) {
   <!-- Mobile Nav -->
   <nav class="mobile-nav">
     <button class="mobile-nav-btn active" onclick="switchTab('dashboard', this)">
-      <span>▦</span>
-      <span>Dashboard</span>
+      <span>Mi Resumen</span>
     </button>
     <button class="mobile-nav-btn" onclick="switchTab('hoja-ruta', this)">
-      <span>🔀</span>
       <span>Ruta</span>
     </button>
     <button class="mobile-nav-btn" onclick="switchTab('historial', this)">
-      <span>▤</span>
       <span>Historial</span>
     </button>
     <button class="mobile-nav-btn" onclick="switchTab('perfil', this)">
-      <span>♙</span>
       <span>Perfil</span>
     </button>
   </nav>
